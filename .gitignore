@@ -1,0 +1,26 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+*.tgz
+*.tsbuildinfo
+
+# Secrets
+.env*
+!.env.example
+
+# Logs and temporary files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Personal tool and editor settings
+.claude/
+CLAUDE.local.md
+.vscode/
+.idea/
+
+# Internal planning, not part of the product
+gitid-kit/
+graphify-out/

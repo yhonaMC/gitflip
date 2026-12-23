@@ -1,0 +1,51 @@
+{
+  "name": "gitflip-provisional",
+  "version": "0.1.0-dev.0",
+  "private": true,
+  "description": "See and switch the identity Git uses in each project, from the terminal.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "gitflip": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "README.es.md"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "tsx src/cli.ts",
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run tests/unit tests/tui",
+    "test:integration": "npm run build && vitest run tests/integration",
+    "test:package": "npm run build && node scripts/smoke-package.mjs",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run test:integration"
+  },
+  "dependencies": {
+    "ink": "^8.0.0",
+    "react": "^19.3.1",
+    "string-width": "^8.3.0",
+    "wrap-ansi": "^10.0.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "ink-testing-library": "^4.0.0",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  }
+}
