@@ -1,11 +1,12 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import { SHELLS, type Shell } from '../../src/adapters/shell/hooks.js'
 import { createStore, storePaths } from '../../src/adapters/store.js'
 import { createTerminal } from '../../src/app/terminal.js'
-import { END } from '../../src/core/block.js'
+import { BEGIN, END } from '../../src/core/block.js'
 import { ok, runner, sandbox, type Sandbox } from './sandbox.js'
 
 const CLI = fileURLToPath(new URL('../../dist/cli.js', import.meta.url))
@@ -265,3 +266,58 @@ test.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
     expect(readFileSync(join(locked, 'rc'), 'utf8')).toBe('a\n')
   },
 )
+
+describe('commands', () => {
+  const gitflip = (box: Sandbox, ...args: string[]) => {
+    const { status, stdout, stderr } = spawnSync(process.execPath, [CLI, 'shell', ...args], {
+      cwd: box.home,
+      env: box.env,
+      input: '',
+      encoding: 'utf8',
+    })
+    return { status, stdout, stderr }
+  }
+  test('nothing is installed without a terminal to confirm', () => {
+    const { box, paths } = setup()
+    for (const args of [['install'], ['install', '--shell', 'bash'], ['uninstall']])
+      expect(gitflip(box, ...args)).toMatchObject({ status: 2, stdout: '' })
+    expect(gitflip(box, 'enable')).toMatchObject({ status: 1, stdout: '' })
+    expect(existsSync(paths.config)).toBe(false)
+    expect(existsSync(join(box.home, '.bashrc'))).toBe(false)
+  })
+  test('off and on again, without touching the file', async () => {
+    const { box, service, install } = setup()
+    const file = write(box, 'rc', 'a\n')
+    await install('bash', file)
+    const installed = readFileSync(file, 'utf8')
+    expect(installed).toContain(BEGIN)
+    expect(gitflip(box, 'disable').status).toBe(0)
+    expect(await service.load()).toMatchObject({ terminal: { enabled: false } })
+    expect(gitflip(box, 'enable').status).toBe(0)
+    expect(await service.load()).toMatchObject({ terminal: { enabled: true } })
+    expect(readFileSync(file, 'utf8')).toBe(installed)
+  })
+  test('status and doctor are documents; init and config are only text', () => {
+    const { box } = setup()
+    expect(JSON.parse(gitflip(box, 'status', '--json').stdout)).toMatchObject({
+      version: 1,
+      preferences: { enabled: false, style: 'compact' },
+      installed: [],
+    })
+    expect(JSON.parse(gitflip(box, 'doctor', '--json').stdout)).toMatchObject({ version: 1 })
+    expect(gitflip(box, 'init', '--shell', 'fish').stdout).toContain('--always')
+    expect(gitflip(box, 'config', 'starship').stdout).toContain('[env_var.GITFLIP_PROMPT]')
+    expect(JSON.parse(gitflip(box, 'config', 'oh-my-posh').stdout)).toMatchObject({ type: 'text' })
+    expect(gitflip(box, 'preview').stdout).toContain('alex-home')
+  })
+  test.each([
+    [['nope']],
+    [['init']],
+    [['config', 'nope']],
+    [['install', '--shell', 'cmd']],
+    [['status', '--file', 'x']],
+    [['preview', '--json']],
+  ])('usage: %j', (args) => {
+    expect(gitflip(sandbox(), ...args).status).toBe(2)
+  })
+})

@@ -44,6 +44,19 @@ test('case 21: piped JSON is a single document, without ANSI or prompts', () => 
   expect(JSON.parse(stdout)).toMatchObject({ version: 1, repository: 'demo-shop' })
 })
 
+test('every JSON answer is one document without colors, in and out of a project', () => {
+  const box = sandbox()
+  const env = { ...box.env, FORCE_COLOR: '3' }
+  const commands = [['status'], ['doctor'], ['prompt'], ['shell', 'status'], ['shell', 'doctor']]
+  for (const dir of [box.repo(), box.home])
+    for (const command of commands) {
+      const { stdout, stderr } = gitflip(dir, env, ...command, '--json')
+      expect(stderr, command.join(' ')).toBe('')
+      expect(stdout).not.toMatch(ANSI)
+      expect(JSON.parse(stdout), command.join(' ')).toHaveProperty('version', 1)
+    }
+})
+
 test('prompt has the same help as the rest', () => {
   const { home, env } = sandbox()
   const help = gitflip(home, env, '--help')

@@ -15,6 +15,7 @@ import { resolveLang, translator, type Lang, type Translate } from './i18n/index
 import { doctorReport, doctorView } from './ui/doctor.js'
 import { runPlain, viewText } from './ui/plain.js'
 import { createSession, type Services, type Step } from './ui/session.js'
+import { parseShell, runShell, shellStart } from './shell.js'
 import { createTheme, supportsUnicode } from './ui/theme.js'
 import { MAX_WIDTH, PLAIN_BELOW, viewOf, type ErrorCode } from './ui/view.js'
 
@@ -30,7 +31,7 @@ const readVersion = () => {
   return (JSON.parse(file) as { version: string }).version
 }
 
-const COMMANDS = ['status', 'profiles', 'add', 'use', 'undo', 'doctor'] as const
+const COMMANDS = ['status', 'profiles', 'add', 'use', 'undo', 'doctor', 'shell'] as const
 type Command = (typeof COMMANDS)[number]
 
 function parse(args: string[]) {
@@ -43,6 +44,8 @@ function parse(args: string[]) {
       json: { type: 'boolean' },
       plain: { type: 'boolean' },
       lang: { type: 'string' },
+      shell: { type: 'string' },
+      file: { type: 'string' },
     },
   })
   const { lang } = values
@@ -50,13 +53,16 @@ function parse(args: string[]) {
   const known: Lang | undefined = lang
   const [name, ...rest] = positionals
   const command: Command | undefined = COMMANDS.find((c) => c === name)
+  const words = { use: 1, shell: 2 }[command as string] ?? 0
   if (
     (name !== undefined && !command) ||
-    rest.length > (command === 'use' ? 1 : 0) ||
-    (values.json && command !== 'status' && command !== 'doctor')
+    rest.length > words ||
+    (values.json && command !== 'status' && command !== 'doctor' && command !== 'shell') ||
+    ((values.shell !== undefined || values.file !== undefined) && command !== 'shell')
   )
     throw new TypeError('usage')
-  return { ...values, lang: known, command, profile: rest[0] }
+  const shell = command === 'shell' ? parseShell(rest, values) : null
+  return { ...values, lang: known, command, profile: rest[0], shell }
 }
 
 type Reported = ErrorCode | 'USAGE' | 'TERMINAL' | 'PROFILE'
@@ -115,12 +121,17 @@ export async function main(args: string[]): Promise<number> {
         cli: fileURLToPath(new URL('./cli.js', import.meta.url)),
       },
     })
+    const { shell } = options
+    if (shell) {
+      const code = await runShell(shell, { terminal, unicode, width, json, interactive, t })
+      if (code !== null) return code
+    }
 
     if (!interactive && (command === 'add' || command === 'use' || command === 'undo'))
       return report('TERMINAL', false, t)
 
     if (interactive && command !== 'status' && !options.json) {
-      const start: Step = { page: 'home' }
+      const start: Step = shell ? shellStart(shell) : { page: 'home' }
       if (command === 'profiles') start.page = 'profiles'
       else if (command === 'add') start.page = 'method'
       else if (command === 'doctor') start.page = 'doctor'
@@ -137,7 +148,7 @@ export async function main(args: string[]): Promise<number> {
           if (found) start.profileId = found.id
         }
       }
-      if (!library.ok && start.page !== 'undo' && start.page !== 'doctor' && command)
+      if (!library.ok && start.page !== 'undo' && start.page !== 'doctor' && command && !shell)
         start.page = 'library'
 
       const services: Services = {
