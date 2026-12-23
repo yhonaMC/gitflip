@@ -1,3 +1,7 @@
+import type { Terminal } from '../src/adapters/store.js'
+import type { TerminalService } from '../src/app/terminal.js'
+import { BEGIN, END } from '../src/core/block.js'
+import { DEFAULT_PREFERENCES, OUTSIDE } from '../src/core/indicator.js'
 import type { Status } from '../src/core/identity.js'
 import { ACCOUNT_KEYS, type AccountScope } from '../src/core/auth.js'
 import type { Plan, Scope } from '../src/core/plan.js'
@@ -117,9 +121,63 @@ export function sampleServices(change: Partial<Services> = {}, profiles: Profile
         scope: sampleScope(),
         account: sampleAccountScope(),
       }),
+    terminal: sampleTerminal(),
+    unicode: true,
     folders: { config: '~/config/gitflip', state: '~/state/gitflip' },
   }
   return { ...services, ...change }
+}
+
+/** Installs in memory, to walk the screens without touching any file. */
+export function sampleTerminal(change: Partial<TerminalService> = {}): TerminalService {
+  let terminal: Terminal = { ...DEFAULT_PREFERENCES, installs: [] }
+  const done = () => Promise.resolve({ ok: true } as const)
+  return {
+    detect: () =>
+      Promise.resolve({
+        shell: 'pwsh',
+        unsupported: null,
+        session: 'none',
+        available: ['powershell', 'pwsh', 'zsh'],
+        terminal: 'Windows Terminal',
+        engine: null,
+      }),
+    load: () => Promise.resolve({ ok: true, terminal }),
+    installed: () =>
+      Promise.resolve(terminal.installs.map(({ shell, file }) => ({ shell, file, state: 'ok' }))),
+    indicator: () => Promise.resolve(OUTSIDE),
+    plan: (shell) =>
+      Promise.resolve({
+        ok: true,
+        plan: {
+          shell,
+          file: '/home/alex/profile',
+          lines: [BEGIN, 'load gitflip', END],
+          script: '/home/alex/gitflip.ps1',
+          before: Buffer.from('mine\n'),
+          after: Buffer.from('mine\nblock\n'),
+          backup: '/home/alex/copy',
+        },
+      }),
+    install: ({ shell, file }, preferences) => {
+      const installs = [{ shell, file, created: false }]
+      terminal = { ...terminal, ...preferences, enabled: true, installs }
+      return done()
+    },
+    uninstall: () => {
+      const removed = terminal.installs.map(({ file }) => ({ file, deleted: false }))
+      terminal = { ...terminal, enabled: false, installs: [] }
+      return Promise.resolve({ ok: true, removed })
+    },
+    save: (preferences) => {
+      terminal = { ...terminal, ...preferences }
+      return done()
+    },
+    setAside: done,
+    script: () => '',
+    check: () => Promise.resolve([{ id: 'answer', level: 'ok', code: 'OK', detail: '9 ms' }]),
+    ...change,
+  }
 }
 
 export const samplePlan = (profile: Profile): Plan => ({

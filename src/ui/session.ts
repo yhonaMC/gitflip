@@ -2,6 +2,23 @@ import type { Accounts, EmailAnswer } from '../adapters/gh.js'
 import type { Changes, Committed, Options, Prepared } from '../app/change.js'
 import type { Diagnosis } from '../app/diagnose.js'
 import type { Profiles } from '../app/profiles.js'
+import type {
+  InstallPlan,
+  Removed,
+  ShellCheck,
+  TerminalError,
+  TerminalService,
+} from '../app/terminal.js'
+import type { Engine } from '../adapters/shell/detect.js'
+import { SHELLS, type Shell } from '../adapters/shell/hooks.js'
+import {
+  COLOR_MODES,
+  DEFAULT_PREFERENCES,
+  PLACEMENTS,
+  STYLES,
+  SYMBOL_SETS,
+  type Preferences,
+} from '../core/indicator.js'
 import type { GithubCheck, Ident, Status } from '../core/identity.js'
 import type { Parts, Plan } from '../core/plan.js'
 import {
@@ -16,7 +33,15 @@ import {
 } from '../core/profile.js'
 import type { Lang, Translate } from '../i18n/index.js'
 import { stepView, wizardPages } from './profile-views.js'
-import { FAILED_CHECK, type Note, type Page, type View, type ViewData } from './view.js'
+import { readTerminalState, type TerminalState } from './terminal-views.js'
+import {
+  FAILED_CHECK,
+  TERMINAL_PAGES,
+  type Note,
+  type Page,
+  type View,
+  type ViewData,
+} from './view.js'
 
 /** What the interface needs from the rest of the program. */
 export interface Services {
@@ -30,6 +55,9 @@ export interface Services {
   identity: (signal: AbortSignal) => Promise<Ident>
   profiles: Profiles
   changes: Changes
+  terminal: TerminalService
+  /** Whether this terminal draws typography, for the preview of the indicator. */
+  unicode: boolean
   /** Where the files are, ready to be shown. */
   folders: { config: string; state: string }
 }
@@ -54,6 +82,15 @@ export interface Step {
   parts?: Parts
   options?: Options
   diagnosis?: Diagnosis | undefined
+  /** Assistant of the terminal integration: what was chosen so far. */
+  setup?: { shell: Shell; file?: string | undefined; change: Partial<Preferences> }
+  plan?: { ok: true; plan: InstallPlan } | { ok: false; error: TerminalError } | undefined
+  engine?: Engine | null
+  /** Look being tried in the preview, not saved yet. */
+  look?: Preferences
+  checks?: ShellCheck[] | undefined
+  /** What uninstalling took out. */
+  removed?: { shell: Shell; files: Removed[] }
 }
 
 export interface Editing {
@@ -71,6 +108,9 @@ export interface SessionOptions {
   translate: (saved: Lang | null) => Translate
   start?: Step
 }
+
+const after = <T>(options: readonly T[], now: T): T =>
+  options[(options.indexOf(now) + 1) % options.length] ?? now
 
 const CHECK_EXPIRES = 10 * 60_000
 const SLOW_MS = 250
@@ -96,6 +136,7 @@ export function createSession(services: Services, { translate, start }: SessionO
   let data: ViewData | null = null
   let t = translate(null)
   let editing: Editing | null = null
+  let terminal: TerminalState | null = null
   let notice: Note | null = null
   let slow = false
   let checkedAt = 0
@@ -305,6 +346,73 @@ export function createSession(services: Services, { translate, start }: SessionO
     changed()
   }
 
+  async function loadTerminal() {
+    terminal = await readTerminalState(services.terminal, services.unicode)
+    changed()
+  }
+
+  async function terminalWrite(
+    task: () => Promise<{ ok: true } | { ok: false; error: TerminalError }>,
+    message: 'term.saved' | 'term.enabled' | 'term.disabled',
+    leave: boolean,
+  ) {
+    const result = await write(task)
+    if (interrupted) return
+    await loadTerminal()
+    if (result?.ok) {
+      if (leave) steps = steps.slice(0, -1)
+      if (!steps.length) steps = [{ page: 'terminal' }]
+      notice = { symbol: 'success', text: t(message) }
+    } else notice = { symbol: 'error', text: t(`term.error.${result?.error ?? 'STORAGE'}`) }
+    failure = result?.ok ? 0 : 1
+    changed()
+  }
+
+  /** Next question of the assistant. Where the text goes is asked only when an engine is seen. */
+  async function review() {
+    const { setup } = step()
+    if (!setup) return
+    push({ page: 'termReview', setup })
+    const current = step()
+    current.plan = await services.terminal.plan(setup.shell, setup.file)
+    failure = current.plan.ok ? 0 : 1
+    changed()
+  }
+
+  async function install() {
+    const { plan, setup } = step()
+    if (!plan?.ok || !setup) return
+    const result = await write(() => services.terminal.install(plan.plan, setup.change))
+    if (interrupted) return
+    await loadTerminal()
+    failure = result?.ok ? 0 : 1
+    settle({
+      page: 'termResult',
+      setup,
+      plan: result?.ok ? plan : { ok: false, error: result?.error ?? 'STORAGE' },
+    })
+  }
+
+  async function uninstall(shell: Shell) {
+    const result = await write(() => services.terminal.uninstall(shell))
+    if (interrupted) return
+    await loadTerminal()
+    failure = result?.ok ? 0 : 1
+    if (result?.ok) settle({ page: 'termRemoved', removed: { shell, files: result.removed } })
+    else {
+      notice = { symbol: 'error', text: t(`term.error.${result?.error ?? 'STORAGE'}`) }
+      changed()
+    }
+  }
+
+  async function checkTerminal() {
+    const current = step()
+    current.checks = undefined
+    changed()
+    current.checks = await services.terminal.check().catch(() => [])
+    changed()
+  }
+
   async function beginWizard(method: Method) {
     const git = data?.identity
     const known = (field: 'authorName' | 'email', value: string | null | undefined) =>
@@ -502,6 +610,86 @@ export function createSession(services: Services, { translate, start }: SessionO
         advance()
         return
       }
+      case 'terminal':
+        push({ page: 'terminal' })
+        return loadTerminal()
+      case 'termInstall':
+        push({ page: 'termShell' })
+        return
+      case 'shell': {
+        const shell = SHELLS.find((s) => s === value)
+        if (shell) push({ page: 'termStyle', setup: { shell, change: {} } })
+        return
+      }
+      case 'termStyle':
+      case 'termConfig':
+      case 'termHelp':
+      case 'termRemove':
+        push({ page: verb })
+        return
+      case 'termCustom':
+        push({ page: verb, look: { ...(terminal?.preferences ?? DEFAULT_PREFERENCES) } })
+        return
+      case 'style': {
+        const style = STYLES.find((s) => s === value)
+        if (!style) return
+        if (!current.setup)
+          return terminalWrite(() => services.terminal.save({ style }), 'term.saved', true)
+        const { setup } = current
+        current.setup = { ...setup, change: { ...setup.change, style } }
+        if (!terminal?.detected.engine) {
+          current.setup.change.placement = 'prompt'
+          return review()
+        }
+        push({ page: 'termPlace', setup: current.setup, engine: terminal.detected.engine })
+        return
+      }
+      case 'place': {
+        const placement = PLACEMENTS.find((p) => p === value)
+        if (!placement || !current.setup) return
+        current.setup = {
+          ...current.setup,
+          change: { ...current.setup.change, placement },
+        }
+        return review()
+      }
+      case 'install':
+        return install()
+      case 'symbols':
+        if (current.look)
+          current.look = { ...current.look, symbols: after(SYMBOL_SETS, current.look.symbols) }
+        changed()
+        return
+      case 'colors':
+        if (current.look)
+          current.look = { ...current.look, color: after(COLOR_MODES, current.look.color) }
+        changed()
+        return
+      case 'saveLook': {
+        const { look } = current
+        if (!look) return
+        const { symbols, color } = look
+        return terminalWrite(() => services.terminal.save({ symbols, color }), 'term.saved', true)
+      }
+      case 'termEnable':
+        return terminalWrite(() => services.terminal.save({ enabled: true }), 'term.enabled', false)
+      case 'termDisable':
+        return terminalWrite(
+          () => services.terminal.save({ enabled: false }),
+          'term.disabled',
+          false,
+        )
+      case 'uninstall': {
+        const shell = SHELLS.find((s) => s === value)
+        return shell && uninstall(shell)
+      }
+      case 'terminalAside':
+        return terminalWrite(() => services.terminal.setAside(), 'term.saved', false)
+      case 'termCheck':
+        push({ page: 'termCheck' })
+        return checkTerminal()
+      case 'termRecheck':
+        return checkTerminal()
       case 'doctor':
         push({ page: 'doctor' })
         return diagnose()
@@ -586,6 +774,7 @@ export function createSession(services: Services, { translate, start }: SessionO
       const { page } = step()
       if (page === 'review' || page === 'undo' || page === 'parts') await prepare()
       if (page === 'doctor') await diagnose()
+      if (TERMINAL_PAGES.some((p) => p === page)) await loadTerminal()
     },
     subscribe: (listener: () => void) => {
       listeners.add(listener)
@@ -600,7 +789,13 @@ export function createSession(services: Services, { translate, start }: SessionO
       if (!data) return null
       if (data.check && Date.now() - checkedAt > CHECK_EXPIRES && step().page !== 'access')
         data = { ...data, check: null }
-      const context = { data, editing, folders: services.folders, writing: writing !== null }
+      const context = {
+        data,
+        editing,
+        folders: services.folders,
+        writing: writing !== null,
+        terminal,
+      }
       return stepView(step(), context, t)
     },
     data: () => data,

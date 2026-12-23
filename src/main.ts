@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { sep } from 'node:path'
+import { readFileSync, realpathSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { listAccounts, readEmails } from './adapters/gh.js'
 import { readIdentity } from './adapters/git.js'
@@ -10,6 +9,7 @@ import { createChanges } from './app/change.js'
 import { checkProject, readDiagnosis } from './app/diagnose.js'
 import { inspect } from './app/inspect.js'
 import { createProfiles } from './app/profiles.js'
+import { createTerminal, shortPath } from './app/terminal.js'
 import { findProfile } from './core/profile.js'
 import { resolveLang, translator, type Lang, type Translate } from './i18n/index.js'
 import { doctorReport, doctorView } from './ui/doctor.js'
@@ -68,12 +68,6 @@ function report(code: Reported, json: boolean, t: Translate): number {
   return code === 'NOT_A_REPOSITORY' ? 3 : 1
 }
 
-/** Private folders, without the name of the person when they are inside the home folder. */
-const shown = (folder: string) => {
-  const home = homedir()
-  return folder.startsWith(home + sep) ? '~' + folder.slice(home.length) : folder
-}
-
 export async function main(args: string[]): Promise<number> {
   const json = args.includes('--json')
   const paths = storePaths(env)
@@ -106,6 +100,21 @@ export async function main(args: string[]): Promise<number> {
     const interactive = stdin.isTTY && stdout.isTTY
     const { command } = options
     const changes = createChanges(run, env, store)
+    const unicode = supportsUnicode(env, process.platform)
+    const terminal = createTerminal({
+      run,
+      env,
+      cwd: process.cwd(),
+      paths,
+      store,
+      program: {
+        // fnm gives each session a folder that disappears with it.
+        node: /fnm_multishells/.test(process.execPath)
+          ? realpathSync(process.execPath)
+          : process.execPath,
+        cli: fileURLToPath(new URL('./cli.js', import.meta.url)),
+      },
+    })
 
     if (!interactive && (command === 'add' || command === 'use' || command === 'undo'))
       return report('TERMINAL', false, t)
@@ -140,7 +149,9 @@ export async function main(args: string[]): Promise<number> {
         identity: (signal) => readIdentity(run, signal),
         profiles,
         changes,
-        folders: { config: shown(paths.config), state: shown(paths.state) },
+        terminal,
+        unicode,
+        folders: { config: shortPath(paths.config), state: shortPath(paths.state) },
       }
       const session = createSession(services, {
         translate: (language) => translate(options.lang, language),
@@ -162,7 +173,7 @@ export async function main(args: string[]): Promise<number> {
             version,
             theme: createTheme({
               depth: env['NO_COLOR'] ? 1 : stdout.getColorDepth(),
-              unicode: supportsUnicode(env, process.platform),
+              unicode,
             }),
           })
     }

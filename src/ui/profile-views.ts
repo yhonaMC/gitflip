@@ -12,6 +12,7 @@ import {
 } from '../core/profile.js'
 import type { Translate } from '../i18n/index.js'
 import { doctorView } from './doctor.js'
+import { terminalView, type TerminalState } from './terminal-views.js'
 import type { Editing, Services, Step } from './session.js'
 import {
   accessRow,
@@ -41,6 +42,7 @@ export interface Context {
   editing: Editing | null
   folders: Services['folders']
   writing: boolean
+  terminal: TerminalState | null
 }
 
 /** Pages of the assistant in order. Known data is not asked again; the summary can change it. */
@@ -655,7 +657,7 @@ function settings({ data, folders }: Context, t: Translate): View {
       GAP,
       { heading: t('settings.language') },
     ],
-    [option('auto'), option('es'), option('en'), item('back', t)],
+    [option('auto'), option('es'), option('en'), item('terminal', t), item('back', t)],
   )
 }
 
@@ -722,6 +724,10 @@ export function stepView(step: Step, context: Context, t: Translate): View {
         return typo(step, editing, t)
       case 'doctor':
         return step.diagnosis ? doctorView(data, step.diagnosis, t) : loading(t('doctor.title'), t)
+      default:
+        return context.terminal
+          ? terminalView(step.page, step, context.terminal, t)
+          : loading(t('term.title'), t)
     }
   }
 }

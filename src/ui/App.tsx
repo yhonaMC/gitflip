@@ -12,6 +12,7 @@ import {
   viewOf,
   type Line,
   type MenuItem,
+  type Page,
 } from './view.js'
 
 export interface AppProps {
@@ -25,6 +26,9 @@ export interface AppProps {
 const MARGIN = 2
 /** Rows of content kept in sight when a menu does not fit. */
 const MIN_BODY = 3
+
+/** Pages whose text stays in the terminal after leaving from them. */
+const LASTING: Page[] = ['termResult', 'termRemoved']
 
 const segmenter = new Intl.Segmenter()
 /** End of the character before `at`, counting an accent or an emoji as one character. */
@@ -48,7 +52,9 @@ export function App({ session, theme, version, onExit }: AppProps) {
         onExit(code)
         return
       }
-      const lines = pageLines(viewOf('home', data, session.t()), width, theme)
+      // The result of an installation says more than the project does.
+      const last = LASTING.includes(session.step().page) ? session.view() : null
+      const lines = pageLines(last ?? viewOf('home', data, session.t()), width, theme)
       onExit(code, lines.map(lineText).join('\n') + '\n')
     }
   })

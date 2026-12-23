@@ -22,6 +22,21 @@ import type { Symbol, Theme, Tone } from './theme.js'
 
 /** What each screen says. Shared by the Ink interface and the text mode. */
 
+export const TERMINAL_PAGES = [
+  'terminal',
+  'termShell',
+  'termStyle',
+  'termPlace',
+  'termReview',
+  'termResult',
+  'termRemoved',
+  'termCustom',
+  'termConfig',
+  'termCheck',
+  'termRemove',
+  'termHelp',
+] as const
+export type TerminalPage = (typeof TERMINAL_PAGES)[number]
 export type BasicPage = 'home' | 'details' | 'access' | 'help'
 export type Page =
   | BasicPage
@@ -46,6 +61,7 @@ export type Page =
   | 'emails'
   | 'typo'
   | 'doctor'
+  | TerminalPage
 export type ErrorCode = GitError | 'UNEXPECTED'
 
 export interface Note {
@@ -63,7 +79,7 @@ export type Block =
       /** Color mark before the value. */
       badge?: ProfileColor
     }
-  | { text: string; symbol?: Symbol | undefined; muted?: boolean }
+  | { text: string; symbol?: Symbol | undefined; muted?: boolean; tone?: Tone }
 
 export interface MenuItem {
   /** An action of the session, optionally with a value: `profile:<id>`. */
@@ -663,7 +679,7 @@ export function layout(blocks: Block[], width: number, theme: Theme): Line[] {
     if ('heading' in block) return wrap(block.heading, width).map((text) => [{ text, bold: true }])
     if ('text' in block) {
       const { symbol } = block
-      const tone: Tone | undefined = block.muted ? 'muted' : undefined
+      const tone = block.tone ?? (block.muted ? 'muted' : undefined)
       const lines = wrap(theme.text(block.text), width - (symbol ? 2 : 0))
       return lines.map((text, i) => [
         ...(symbol ? [i ? { text: '  ' } : mark(symbol)] : []),
