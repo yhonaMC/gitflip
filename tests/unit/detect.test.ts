@@ -19,6 +19,13 @@ test.each<[string, string, Env, Partial<Detected>]>([
   ['loaded here', 'pwsh', loaded('pwsh:installed'), { session: 'installed' }],
   ['loaded for one session', 'bash', loaded('bash:temporary'), { session: 'temporary' }],
   ['inherited from another shell', 'bash', loaded('pwsh:installed'), { session: 'none' }],
+  [
+    'PowerShell 7 opened as powershell, which on Windows is another program',
+    'powershell',
+    loaded('pwsh:installed'),
+    { shell: 'powershell', session: process.platform === 'win32' ? 'none' : 'installed' },
+  ],
+  ['powershell is not Bash', 'powershell', loaded('bash:installed'), { session: 'none' }],
   ['not a known value', 'bash', loaded('bash:$(id)'), { session: 'none' }],
   ['unknown program', 'node', loaded('bash:installed'), { shell: null, session: 'unknown' }],
   ['a shell without integration', 'cmd', {}, { shell: null, unsupported: 'CMD' }],

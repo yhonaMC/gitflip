@@ -53,12 +53,16 @@ async function parentName(run: Run, pid: number): Promise<string> {
     .replace(/\.exe$/, '')
 }
 
+/** Windows PowerShell exists only on Windows: elsewhere that name opens PowerShell 7. */
+const editionOf = (shell: string) => (!windows && shell === 'powershell' ? 'pwsh' : shell)
+
 /** The variable reaches programs opened from there, so the shell it names has to be this one. */
 function sessionOf(env: Env, shell: Shell | null): SessionState {
   const [name, mode] = (env['GITFLIP_SESSION'] ?? '').split(':')
   if (!name) return 'none'
   if (!shell) return 'unknown'
-  return name === shell && (mode === 'installed' || mode === 'temporary') ? mode : 'none'
+  const here = editionOf(name) === editionOf(shell)
+  return here && (mode === 'installed' || mode === 'temporary') ? mode : 'none'
 }
 
 const TERMINALS: Record<string, string> = {
