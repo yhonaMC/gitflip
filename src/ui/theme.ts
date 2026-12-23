@@ -64,6 +64,24 @@ export function createTheme({ depth, unicode }: { depth: number; unicode: boolea
   }
 }
 
+/** The same colors as parameters of an SGR sequence, for a prompt drawn by a shell. */
+export function sgr(tone: Tone, depth: number, basic: boolean): string {
+  if (tone === 'default' || depth <= 1) return ''
+  const [rich, name] = PALETTE[tone]
+  if (basic || depth < 24) return String(BASIC[name] ?? '')
+  const value = parseInt(rich.slice(1), 16)
+  return `38;2;${value >> 16};${(value >> 8) & 255};${value & 255}`
+}
+const BASIC: Record<string, number> = {
+  red: 31,
+  green: 32,
+  yellow: 33,
+  blue: 34,
+  magenta: 35,
+  cyan: 36,
+  gray: 90,
+}
+
 /** Text mode: no color and nothing a screen reader could misread. */
 export const PLAIN_THEME = createTheme({ depth: 1, unicode: false })
 

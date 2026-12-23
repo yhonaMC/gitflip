@@ -20,7 +20,7 @@ import type { Env, Result, Run } from './process.js'
 
 export type GitError = 'NOT_A_REPOSITORY' | 'GIT_MISSING' | 'GIT_UNTRUSTED' | 'GIT_FAILED'
 
-type Git = (...args: string[]) => Promise<Result>
+export type Git = (...args: string[]) => Promise<Result>
 
 // Only the keys we interpret. Remote URLs are read through `git remote get-url`.
 const STATUS_KEYS =
@@ -32,7 +32,7 @@ const lines = (result: Result) =>
   result.ok ? result.stdout.split(/\r?\n/).filter((l) => l !== '') : []
 const basename = (path: string) => path.split(/[\\/]/).findLast((part) => part !== '') ?? ''
 
-function classify(result: Extract<Result, { ok: false }>): GitError {
+export function classify(result: Extract<Result, { ok: false }>): GitError {
   if (result.reason === 'missing') return 'GIT_MISSING'
   if (/dubious ownership/.test(result.stderr)) return 'GIT_UNTRUSTED'
   if (/not a git repository/i.test(result.stderr)) return 'NOT_A_REPOSITORY'
@@ -65,7 +65,8 @@ function readPerson(
   return { person, email: origin('email'), name: origin('name') }
 }
 
-async function readPush(
+/** `git` answers two questions here: the addresses of a remote and the preferred user. */
+export async function readPush(
   git: Git,
   entries: ConfigEntry[],
   branch: string | null,

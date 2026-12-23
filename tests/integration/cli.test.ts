@@ -44,6 +44,13 @@ test('case 21: piped JSON is a single document, without ANSI or prompts', () => 
   expect(JSON.parse(stdout)).toMatchObject({ version: 1, repository: 'demo-shop' })
 })
 
+test('prompt has the same help as the rest', () => {
+  const { home, env } = sandbox()
+  const help = gitflip(home, env, '--help')
+  expect(gitflip(home, env, 'prompt', '--help')).toEqual(help)
+  expect(gitflip(home, env, 'prompt', '--nope')).toMatchObject({ status: 2, stdout: '' })
+})
+
 test('without a terminal, the bare command prints the summary and ends', () => {
   const box = sandbox()
   const dir = box.repo()

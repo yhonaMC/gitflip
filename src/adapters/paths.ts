@@ -35,6 +35,7 @@ export function storePaths(env: Env, platform: NodeJS.Platform = process.platfor
 }
 
 export const libraryFile = (paths: StorePaths) => join(paths.config, 'profiles.json')
+export const terminalFile = (paths: StorePaths) => join(paths.config, 'terminal.json')
 export const cloneFile = (paths: StorePaths, id: string) =>
   join(paths.state, 'clones', `${id}.json`)
 
