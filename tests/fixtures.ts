@@ -1,4 +1,6 @@
 import type { Status } from '../src/core/identity.js'
+import { ACCOUNT_KEYS, type AccountScope } from '../src/core/auth.js'
+import type { Scope } from '../src/core/plan.js'
 import type { Profile } from '../src/core/profile.js'
 
 /** Fictitious identity shared by unit and TUI tests. */
@@ -52,5 +54,35 @@ export const sampleProfile = (change: Partial<Profile> = {}): Profile => ({
   color: 'violet',
   createdAt: '2026-01-02T03:04:05.000Z',
   updatedAt: '2026-01-02T03:04:05.000Z',
+  ...change,
+})
+
+export const sampleAccountScope = (change: Partial<AccountScope> = {}): AccountScope => ({
+  push: sampleStatus().push,
+  chain: ['gcm'],
+  trusted: true,
+  own: { [ACCOUNT_KEYS.helper]: [], [ACCOUNT_KEYS.username]: ['alex-home'] },
+  included: false,
+  otherLocal: false,
+  fromEnvironment: false,
+  extraHeader: false,
+  useHttpPath: false,
+  urlUser: null,
+  otherRemotes: [],
+  ...change,
+})
+
+const values = { 'user.name': [], 'user.email': [] }
+export const sampleScope = (change: Partial<Scope> = {}): Scope => ({
+  cloneId: 'c1',
+  bare: false,
+  worktrees: 1,
+  worktreeConfig: false,
+  fromEnvironment: false,
+  authorKeys: false,
+  own: { ...values, ...sampleAccountScope().own },
+  included: { ...values, ...sampleAccountScope().own },
+  inherited: { name: 'Alex Rivera', email: 'alex@work.example' },
+  author: { name: 'Alex Rivera', email: 'alex@work.example' },
   ...change,
 })
