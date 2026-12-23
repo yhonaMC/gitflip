@@ -55,10 +55,17 @@ try {
     assert.equal(result.status, 0)
     return result.stdout
   }
+  // Through the command npm creates, as a person runs it.
+  const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
+  assert.equal(npm(app, 'exec', '--offline', '--', 'gitflip', '--version').trim(), version)
   assert.match(gitflip(home, '--help', '--lang', 'es'), /Códigos de salida/)
   assert.match(gitflip(home, '--help', '--lang', 'en'), /Exit codes/)
   assert.equal(JSON.parse(gitflip(repo, 'status', '--json')).author.email, 'alex@example.com')
   assert.match(gitflip(repo, 'status', '--lang', 'es'), /Próximo commit/)
+  assert.match(gitflip(repo, 'prompt', '--plain', '--lang', 'en'), /^\[\? No profile\]$/)
+  assert.equal(gitflip(home, 'prompt'), '')
+  assert.match(gitflip(home, 'shell', 'init', '--shell', 'bash'), /__gitflip_hook/)
+  assert.equal(JSON.parse(gitflip(home, 'shell', 'status', '--json')).preferences.enabled, false)
   console.log(`Package OK: ${files.length} files, ${pack.size} bytes`)
 } finally {
   rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
