@@ -76,7 +76,7 @@ export function createRunner({ cwd, env }: { cwd: string; env: Env }): Run {
   }
   return (tool, args, { timeoutMs = LOCAL_TIMEOUT, signal, env: extra, input } = {}) =>
     new Promise((resolve) => {
-      const file = findExecutable(tool, env)
+      const file = isAbsolute(tool) ? tool : findExecutable(tool, env)
       if (!file) {
         resolve({ ok: false, reason: 'missing', code: null, stdout: '', stderr: '' })
         return
