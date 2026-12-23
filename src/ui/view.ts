@@ -22,6 +22,21 @@ import type { Symbol, Theme, Tone } from './theme.js'
 
 /** What each screen says. Shared by the Ink interface and the text mode. */
 
+export const TERMINAL_PAGES = [
+  'terminal',
+  'termShell',
+  'termStyle',
+  'termPlace',
+  'termReview',
+  'termResult',
+  'termRemoved',
+  'termCustom',
+  'termConfig',
+  'termCheck',
+  'termRemove',
+  'termHelp',
+] as const
+export type TerminalPage = (typeof TERMINAL_PAGES)[number]
 export type BasicPage = 'home' | 'details' | 'access' | 'help'
 export type Page =
   | BasicPage
@@ -46,6 +61,7 @@ export type Page =
   | 'emails'
   | 'typo'
   | 'doctor'
+  | TerminalPage
 export type ErrorCode = GitError | 'UNEXPECTED'
 
 export interface Note {
@@ -63,7 +79,7 @@ export type Block =
       /** Color mark before the value. */
       badge?: ProfileColor
     }
-  | { text: string; symbol?: Symbol | undefined; muted?: boolean }
+  | { text: string; symbol?: Symbol | undefined; muted?: boolean; tone?: Tone }
 
 export interface MenuItem {
   /** An action of the session, optionally with a value: `profile:<id>`. */
@@ -133,6 +149,18 @@ export const GAP: Block = { text: '' }
 // Block builders: one way to say each kind of thing on every screen.
 export const statusRow = (label: string, value?: string, note?: Note) => ({ label, value, note })
 export const statusMessage = (symbol: Symbol, text: string): Block => ({ symbol, text })
+export const inner = (title: string, blocks: Block[], actions: MenuItem[]): View => ({
+  title,
+  blocks,
+  actions,
+  keys: 'keys.inner',
+})
+export const cancel = (t: Translate): MenuItem => ({ id: 'back', label: t('action.cancel') })
+/** While something local is being read. */
+export const loading = (title: string, t: Translate): View => ({
+  ...inner(title, [statusMessage('info', t('loading.local'))], [item('back', t)]),
+  busy: true,
+})
 const emptyState = (title: string, text: string, actions: MenuItem[], keys: Key): View => ({
   title,
   blocks: [statusMessage('warning', text)],
@@ -272,21 +300,26 @@ function location(s: Status, t: Translate) {
 }
 
 /** Profile of the last change that is still in place, whatever its author says now. */
-export const selectedId = ({ clone }: ViewData) =>
+export const selectedId = ({ clone }: { clone?: ViewData['clone'] }) =>
   clone?.ok ? (clone.last?.profileId ?? null) : null
 
 export const pushLogin = ({ inspection }: ViewData) =>
   inspection.ok ? (inspection.status.push.account?.login ?? null) : null
 
+/** The one applied here, or those that happen to have the same author. */
+function profilesHere(author: Ident, { library, clone }: ViewData): Profile[] {
+  if (!library?.ok) return []
+  const selected = library.profiles.find((p) => p.id === selectedId({ clone }))
+  if (selected) return [selected]
+  return library.profiles.filter((p) => profileState(p, author, null, null) === 'matches')
+}
+
 function profileRow(author: Ident, data: ViewData, t: Translate): Block[] {
   if (!data.library?.ok || !data.library.profiles.length) return []
-  const { profiles } = data.library
   const id = selectedId(data)
-  const selected = profiles.find((p) => p.id === id)
-  const matches = profiles.filter((p) => profileState(p, author, null, null) === 'matches')
   const label = t('label.profile')
-  const [first, ...others] = selected ? [selected] : matches
-  if (!first) return [statusRow(label, t('profile.none')), GAP]
+  const [first, ...others] = profilesHere(author, data)
+  if (!first) return [statusRow(label, t('profile.none'), { text: t('profile.noneText') }), GAP]
   const state = profileState(first, author, id, pushLogin(data)) ?? 'matches'
   const names = [first, ...others].map((p) => p.name).join(', ')
   return [{ ...statusRow(label, names, { text: t(`profile.${state}`) }), badge: first.color }, GAP]
@@ -351,7 +384,12 @@ function home(s: Status, data: ViewData, t: Translate): View {
       ...(!profiles
         ? []
         : profiles.length
-          ? [item('use', t), item('profiles', t)]
+          ? [
+              profilesHere(s.author, data).length
+                ? item('use', t)
+                : { id: 'use', label: t('action.choose') },
+              item('profiles', t),
+            ]
           : [{ id: 'add', label: t('action.addFirst') }]),
       ...(s.gh.status === 'missing' ? [] : [checkItem]),
       item('details', t),
@@ -641,7 +679,7 @@ export function layout(blocks: Block[], width: number, theme: Theme): Line[] {
     if ('heading' in block) return wrap(block.heading, width).map((text) => [{ text, bold: true }])
     if ('text' in block) {
       const { symbol } = block
-      const tone: Tone | undefined = block.muted ? 'muted' : undefined
+      const tone = block.tone ?? (block.muted ? 'muted' : undefined)
       const lines = wrap(theme.text(block.text), width - (symbol ? 2 : 0))
       return lines.map((text, i) => [
         ...(symbol ? [i ? { text: '  ' } : mark(symbol)] : []),

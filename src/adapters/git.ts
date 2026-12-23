@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto'
-import { realpathSync } from 'node:fs'
 import {
   appliesTo,
   clean,
@@ -17,11 +15,12 @@ import {
 } from '../core/identity.js'
 import { ACCOUNT_KEYS, trustedHelper, type AccountScope } from '../core/auth.js'
 import { KEYS, type Change, type Scope } from '../core/plan.js'
+import { cloneIdOf } from './paths.js'
 import type { Env, Result, Run } from './process.js'
 
 export type GitError = 'NOT_A_REPOSITORY' | 'GIT_MISSING' | 'GIT_UNTRUSTED' | 'GIT_FAILED'
 
-type Git = (...args: string[]) => Promise<Result>
+export type Git = (...args: string[]) => Promise<Result>
 
 // Only the keys we interpret. Remote URLs are read through `git remote get-url`.
 const STATUS_KEYS =
@@ -33,7 +32,7 @@ const lines = (result: Result) =>
   result.ok ? result.stdout.split(/\r?\n/).filter((l) => l !== '') : []
 const basename = (path: string) => path.split(/[\\/]/).findLast((part) => part !== '') ?? ''
 
-function classify(result: Extract<Result, { ok: false }>): GitError {
+export function classify(result: Extract<Result, { ok: false }>): GitError {
   if (result.reason === 'missing') return 'GIT_MISSING'
   if (/dubious ownership/.test(result.stderr)) return 'GIT_UNTRUSTED'
   if (/not a git repository/i.test(result.stderr)) return 'NOT_A_REPOSITORY'
@@ -66,7 +65,8 @@ function readPerson(
   return { person, email: origin('email'), name: origin('name') }
 }
 
-async function readPush(
+/** `git` answers two questions here: the addresses of a remote and the preferred user. */
+export async function readPush(
   git: Git,
   entries: ConfigEntry[],
   branch: string | null,
@@ -240,19 +240,16 @@ export async function readScope(
     const { 'user.name': names, 'user.email': emails } = values(entries)
     return { name: names.at(-1) ?? null, email: emails.at(-1) ?? null }
   }
-  let folder: string
+  let cloneId: string
   try {
-    folder = realpathSync.native(commonDir)
+    cloneId = cloneIdOf(commonDir)
   } catch {
     return failed('GIT_FAILED')
   }
   return {
     ok: true,
     value: {
-      cloneId: createHash('sha256')
-        .update(process.platform === 'win32' ? folder.toLowerCase() : folder)
-        .digest('hex')
-        .slice(0, 32),
+      cloneId,
       bare: bare === 'true',
       worktrees: lines(worktrees).filter((l) => l.startsWith('worktree ')).length,
       worktreeConfig:
@@ -361,7 +358,9 @@ const NO_ALIAS = ['-c', 'alias.credential-manager=!exit 9']
 /** Whether Git Credential Manager has this account. It lists names only, without a network. */
 export async function gcmHas(run: Run, login: string): Promise<boolean> {
   const args = [...NO_ALIAS, 'credential-manager', 'github', 'list']
-  const names = lines(await run('git', args, { timeoutMs: 10_000 }))
+  const result = await run('git', args, { timeoutMs: 10_000 })
+  // Version 3 writes the list to stderr. Only a whole line equal to the account counts.
+  const names = result.ok ? `${result.stdout}\n${result.stderr ?? ''}`.split('\n') : []
   return names.some((name) => name.trim().toLowerCase() === login.toLowerCase())
 }
 

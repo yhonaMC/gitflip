@@ -1,8 +1,24 @@
 {
   "name": "gitflip-provisional",
-  "version": "0.1.0-dev.0",
+  "version": "0.2.0-dev.0",
   "private": true,
   "description": "See and switch the identity Git uses in each project, from the terminal.",
+  "keywords": [
+    "git",
+    "github",
+    "identity",
+    "profiles",
+    "multiple-accounts",
+    "credentials",
+    "prompt",
+    "cli"
+  ],
+  "homepage": "https://github.com/yhonaMC/gitflip#readme",
+  "bugs": "https://github.com/yhonaMC/gitflip/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yhonaMC/gitflip.git"
+  },
   "license": "MIT",
   "type": "module",
   "bin": {
@@ -26,7 +42,9 @@
     "test": "vitest run tests/unit tests/tui",
     "test:integration": "npm run build && vitest run tests/integration",
     "test:package": "npm run build && node scripts/smoke-package.mjs",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run test:integration"
+    "bench": "npm run build && node scripts/bench-prompt.mjs",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run test:integration",
+    "prepublishOnly": "npm run check && npm run test:package"
   },
   "dependencies": {
     "ink": "^8.0.0",

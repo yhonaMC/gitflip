@@ -1,12 +1,15 @@
 # Progreso
 
-Última actualización: 2026-12-21. Fases 0 a 3 implementadas. Fases 0 a 2 validadas a mano por el titular en
-Windows. Siguiente: validar la fase 3 y pasar a la 4.
+Última actualización: 2026-12-23. Fases 0 a 4 implementadas y validadas a mano por el titular en Windows. Fase
+4.5 (estabilización) implementada, sin ejecutar todavía en CI. Estado para publicar en
+[release-readiness.md](release-readiness.md).
 
-## Primera tarea pendiente
+## Primeras tareas pendientes
 
-Validación manual de la fase 3 con dos cuentas reales y dos clones de prueba. Hasta entonces el cambio de
-cuenta es **experimental**: se comprobó con Git, GCM y gh reales, pero con cuentas inventadas y sin red.
+- Ejecutar CI con las fases 4 y 4.5. El fallo de Windows está corregido y probado en local con las versiones de CI
+  ([diagnóstico](authentication-strategy.md#dónde-responde-gcm-el-fallo-de-ci-en-windows)). El trabajo de macOS no
+  llegó a empezar nunca: GitHub no asignó equipo por falta de capacidad.
+- Nombre definitivo del paquete.
 
 ## Checklist
 
@@ -57,12 +60,38 @@ cuenta es **experimental**: se comprobó con Git, GCM y gh reales, pero con cuen
 - [x] Comprobar con GitHub de quién es la credencial que usaría Git
 - [x] `gitflip doctor` y `doctor --json`; «Diagnosticar proyecto» en el menú
 - [x] Bienvenida, creación rápida, correos verificados y aviso de dominios mal escritos
-- [ ] Prueba manual del titular con cuentas reales
+- [x] Prueba manual del titular (Windows)
+
+### Fase 4 · Integración con la terminal
+
+- [x] Investigación y matriz en [shell-integration.md](shell-integration.md)
+- [x] `gitflip prompt` con cinco estilos, `--json` y sin cargar la interfaz
+- [x] Scripts para PowerShell 5.1 y 7, Bash, Zsh y Fish, con pruebas en shells reales
+- [x] Starship y Oh My Posh por variable, probados con PowerShell
+- [x] Instalación con revisión, bloques administrados, desinstalación exacta y `gitflip shell`
+- [x] Ajustes → Integración con la terminal, con vista previa al moverse
+- [x] Medidas en [performance.md](performance.md) y `npm run bench`
+- [ ] Camino frío por debajo de 100 ms
+- [x] Prueba manual del titular en Windows, PowerShell 5.1 y Warp con Shell (PS1)
+- [ ] Zsh, Fish y Bash en Linux y macOS; Windows Terminal y WSL a mano
+
+### Fase 4.5 · Estabilización
+
+- [x] Causa del fallo de CI en Windows, corrección y prueba de regresión
+- [x] CI: shells exigidas en cada sistema y versiones impresas
+- [x] Rutas con acentos en la activación temporal de Windows PowerShell; `○` en vez de `?`
+- [x] Separador entre el indicador y el prompt
+- [x] Estados de la integración, aviso para Warp y confirmación al desinstalar
+- [x] Opciones y títulos según el cambio real; explicación cuando ningún perfil coincide
+- [x] Instalación y desinstalación repetidas, solo lectura, script perdido y GitFlip movido
+- [x] `gitflip prompt --help` y tuberías que se cierran antes de tiempo
+- [x] Metadatos del paquete, revisión de seguridad y [release-readiness.md](release-readiness.md)
+- [ ] Una ejecución de CI correcta en los tres sistemas
 
 ### Después
 
 - [x] Licencia MIT y repositorio público
-- [ ] Fase 4: nombre definitivo, documentos de comunidad y pruebas con personas
+- [ ] Fase 5: nombre definitivo, documentos de comunidad y pruebas con personas
 
 ## Matriz de aceptación
 
@@ -75,7 +104,7 @@ Los números son los de la lista interna de casos del plan, que no se publica.
 | 13, 22, 23                        | Probado con ink-testing-library y en pseudo-TTY (Windows)                                                              |
 | 17, 24, 30                        | Probado                                                                                                                |
 | 2, 3, 4, 5, 18                    | Probado con dobles                                                                                                     |
-| 11                                | Probado con Git, GCM y gh reales, cuentas inventadas y sin red. Falta con cuentas reales                               |
+| 11                                | Probado con Git, GCM y gh reales, cuentas inventadas y sin red. El titular lo validó a mano en Windows                 |
 
 ## Compatibilidad
 
@@ -84,10 +113,11 @@ Los números son los de la lista interna de casos del plan, que no se publica.
 | Windows 11, Node 24.15, Git 2.54              | Probado en sistema real                              |
 | gh 2.93                                       | Lectura local probada con configuración ficticia     |
 | Acceso por cuenta con gh y cuentas reales     | Probado a mano por el titular en Windows (fase 1.5)  |
-| GCM 2.7.3                                     | Probado con almacén temporal, no con el de Windows   |
+| GCM 2.7.3 y 3.1.0                             | Probado con almacén temporal, no con el de Windows   |
 | `gh auth token --user` como gestor            | Probado con gh real y cuentas inventadas             |
 | Correos de la cuenta y dueño de la credencial | Probado con dobles: necesita red                     |
-| Windows Terminal, PowerShell y conhost        | Pendiente a mano. Solo se usó un pseudo-TTY (ConPTY) |
+| Warp y PowerShell 5.1                         | Probado a mano por el titular                        |
+| Windows Terminal y conhost                    | Pendiente a mano. Solo se usó un pseudo-TTY (ConPTY) |
 | Linux, macOS, WSL                             | Pendiente                                            |
 | Lectores de pantalla                          | Pendiente                                            |
 | Permisos de archivos en POSIX                 | Prueba escrita, sin ejecutar: se omite en Windows    |

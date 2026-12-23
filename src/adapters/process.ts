@@ -1,11 +1,16 @@
 import { execFile } from 'node:child_process'
-import { accessSync, constants, statSync } from 'node:fs'
+import { accessSync, constants, existsSync, statSync } from 'node:fs'
 import { delimiter, isAbsolute, join } from 'node:path'
 
 export type Env = Record<string, string | undefined>
 
 export type Result =
-  | { ok: true; stdout: string }
+  | {
+      ok: true
+      stdout: string
+      /** Some tools answer here. Never shown. */
+      stderr?: string
+    }
   | {
       ok: false
       reason: 'missing' | 'timeout' | 'cancelled' | 'failed'
@@ -28,6 +33,19 @@ export type Run = (tool: string, args: string[], options?: RunOptions) => Promis
 
 const LOCAL_TIMEOUT = 2_000
 const MAX_OUTPUT = 1024 * 1024
+
+/**
+ * Git for Windows puts a launcher in PATH that prepares variables and starts the real program.
+ * Reading settings does not need them, and going straight there saves a process.
+ */
+export function directGit(env: Env): string {
+  const file = findExecutable('git', env)
+  if (!file || !/[\\/]cmd[\\/]git\.exe$/i.test(file)) return 'git'
+  const found = ['ucrt64', 'mingw64', 'clangarm64']
+    .map((name) => join(file, '..', '..', name, 'bin', 'git.exe'))
+    .find((path) => existsSync(path))
+  return found ?? 'git'
+}
 
 /**
  * Resolves a program through absolute PATH entries only. Letting the OS search would
@@ -71,7 +89,7 @@ export function createRunner({ cwd, env }: { cwd: string; env: Env }): Run {
   }
   return (tool, args, { timeoutMs = LOCAL_TIMEOUT, signal, env: extra, input } = {}) =>
     new Promise((resolve) => {
-      const file = findExecutable(tool, env)
+      const file = isAbsolute(tool) ? tool : findExecutable(tool, env)
       if (!file) {
         resolve({ ok: false, reason: 'missing', code: null, stdout: '', stderr: '' })
         return
@@ -90,7 +108,7 @@ export function createRunner({ cwd, env }: { cwd: string; env: Env }): Run {
         },
         (error, stdout, stderr) => {
           if (!error) {
-            resolve({ ok: true, stdout })
+            resolve({ ok: true, stdout, stderr })
             return
           }
           const code = typeof error.code === 'number' ? error.code : null

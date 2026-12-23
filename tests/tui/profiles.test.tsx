@@ -481,7 +481,7 @@ describe('keeping the check', () => {
     const app = await checked(() => Promise.resolve({ ok: true, status: sampleStatus() }))
     await refresh(app)
     await app.sees('escritura disponible')
-    await app.choose('Cambiar perfil')
+    await app.choose('Elegir un perfil')
     await app.sees('› ● Personal')
     await app.press('enter')
     await app.choose('Solo autor')

@@ -6,7 +6,7 @@ Usa una identidad distinta en cada proyecto: el autor de los commits y la cuenta
 Muestra cuál se usará y la cambia con perfiles, sin tocar otros proyectos ni la sesión de `gh`.
 
 ```text
-  GitFlip  v0.1.0-dev.0
+  GitFlip  v0.2.0-dev.0
   demo-shop  /  main
 
   Perfil           ● Personal  en uso
@@ -62,10 +62,10 @@ Acceso a demo/demo-shop
 ! main tiene reglas: quizá necesites un pull request para enviar ahí.
 ```
 
-**Estado:** en desarrollo, sin publicar en npm. El cambio de cuenta es **experimental**: se probó con Git,
-Git Credential Manager y `gh` reales, pero con cuentas inventadas. A mano solo se ha usado en Windows. SSH y
-GitHub Enterprise aún no se admiten. Consulta
-[docs/progress.md](docs/progress.md).
+**Estado:** en desarrollo, sin publicar en npm. A mano solo se ha usado en Windows; Linux y macOS están sin
+validar. El cambio de cuenta es **experimental**: las pruebas automáticas usan Git, Git Credential Manager y `gh`
+reales con cuentas inventadas. SSH y GitHub Enterprise aún no se admiten. Consulta
+[docs/release-readiness.md](docs/release-readiness.md).
 
 ## Ejecutarlo desde un clon
 
@@ -84,19 +84,21 @@ los demás comandos son atajos, y los que escriben piden confirmación en una te
 
 Para inspeccionar otro proyecto, entra en su carpeta y ejecuta `node /ruta/de/este/clon/dist/cli.js`.
 
-| Comando                  | Qué hace                                                                      |
-| ------------------------ | ----------------------------------------------------------------------------- |
-| `gitflip`                | Abre el inicio. En una tubería imprime el resumen                             |
-| `gitflip status`         | Imprime el resumen                                                            |
-| `gitflip status --json`  | Imprime un documento JSON                                                     |
-| `gitflip profiles`       | Administra los perfiles. En una tubería los imprime separados por tabuladores |
-| `gitflip add`            | Crea un perfil                                                                |
-| `gitflip use [perfil]`   | Revisa y aplica un perfil a este proyecto                                     |
-| `gitflip undo`           | Deshace el último cambio en este proyecto                                     |
-| `gitflip doctor`         | Diagnostica el proyecto y lleva a cada solución. Admite `--json`              |
-| `--lang es`, `--lang en` | Elige el idioma. Si no, se usa el del sistema                                 |
-| `--plain`                | Texto numerado, sin colores ni movimiento de cursor                           |
-| `--help`, `--version`    | Funcionan también fuera de un proyecto Git                                    |
+| Comando                  | Qué hace                                                                                                                   |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `gitflip`                | Abre el inicio. En una tubería imprime el resumen                                                                          |
+| `gitflip status`         | Imprime el resumen                                                                                                         |
+| `gitflip status --json`  | Imprime un documento JSON                                                                                                  |
+| `gitflip profiles`       | Administra los perfiles. En una tubería los imprime separados por tabuladores                                              |
+| `gitflip add`            | Crea un perfil                                                                                                             |
+| `gitflip use [perfil]`   | Revisa y aplica un perfil a este proyecto                                                                                  |
+| `gitflip undo`           | Deshace el último cambio en este proyecto                                                                                  |
+| `gitflip doctor`         | Diagnostica el proyecto y lleva a cada solución. Admite `--json`                                                           |
+| `gitflip prompt`         | Imprime el indicador en una línea. Admite `--style`, `--path`, `--plain`, `--no-color` y `--json`                          |
+| `gitflip shell`          | [Integración con la terminal](#en-tu-terminal): `install`, `uninstall`, `status`, `enable`, `disable`, `preview`, `doctor` |
+| `--lang es`, `--lang en` | Elige el idioma. Si no, se usa el del sistema                                                                              |
+| `--plain`                | Texto numerado, sin colores ni movimiento de cursor                                                                        |
+| `--help`, `--version`    | Funcionan también fuera de un proyecto Git                                                                                 |
 
 Teclas: ↑ ↓ mueven, Enter elige, Esc vuelve, Tab usa la sugerencia en un campo, `?` explica los términos, Ctrl+C sale. Se respeta
 `NO_COLOR`. Se abre en una pantalla aparte y deja un resumen breve al salir. Con `TERM=dumb`, `INK_SCREEN_READER=true` o menos de 36 columnas se usa el texto numerado.
@@ -128,6 +130,25 @@ valores repetidos, un autor que viene de un archivo incluido, `author.name` o `a
 de entorno que fijan el autor, o es un repositorio bare. «Deshacer» recupera en un paso autor y
 cuenta, incluida la ausencia de clave, y se detiene si otro programa los cambió.
 
+## En tu terminal
+
+Opcional: el prompt puede mostrar siempre la identidad de cada proyecto, y actualizarse al cambiar de carpeta,
+de perfil o de configuración.
+
+```text
+● Personal · alex-home │ PS C:\proyectos\demo-shop>
+```
+
+Actívala en **Ajustes → Integración con la terminal**, o con `gitflip shell install`. Antes de escribir
+muestra el archivo y las tres líneas exactas. Funciona en PowerShell 5.1 y 7 y en Git Bash; Zsh y Fish son
+experimentales. Starship y Oh My Posh reciben el texto en una variable, con unas líneas que copias tú.
+
+En Warp hay que elegir **Shell (PS1)** en Settings → Appearance → Input type.
+
+Para quitarla, `gitflip shell uninstall`, que conserva tu estilo y tus perfiles, o borra a mano las líneas entre las marcas
+`gitflip managed integration`. Compatibilidad, estilos y recuperación en
+[docs/shell-integration.md](docs/shell-integration.md); tiempos en [docs/performance.md](docs/performance.md).
+
 ## Privacidad y límites
 
 - Sin telemetría, cuenta ni servidor. Los datos se guardan solo en tu equipo:
@@ -143,6 +164,9 @@ cuenta, incluida la ausencia de clave, y se detiene si otro programa los cambió
   esas carpetas: los proyectos conservan el autor que tengan.
 
 - En el proyecto solo se escriben las cuatro claves anteriores, tras confirmarlo.
+- La integración con la terminal, si la activas, añade tres líneas al archivo de tu shell y guarda en esas
+  carpetas un script, tus preferencias y una copia privada de ese archivo. Al dibujar el prompt no usa la red ni
+  pide credenciales. El nombre del perfil y la cuenta quedan a la vista en la terminal, también en capturas.
 - Al abrirlo no usa la red. «Comprobar acceso», «Usar una cuenta de GitHub existente» y «Buscar los
   correos» sí, y solo si lo eliges.
 - «Buscar los correos» lee los correos verificados de una cuenta si su sesión ya lo permite. GitFlip no pide

@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -42,6 +42,38 @@ test('case 21: piped JSON is a single document, without ANSI or prompts', () => 
   expect(stderr).toBe('')
   expect(stdout).not.toMatch(ANSI)
   expect(JSON.parse(stdout)).toMatchObject({ version: 1, repository: 'demo-shop' })
+})
+
+test('every JSON answer is one document without colors, in and out of a project', () => {
+  const box = sandbox()
+  const env = { ...box.env, FORCE_COLOR: '3' }
+  const commands = [['status'], ['doctor'], ['prompt'], ['shell', 'status'], ['shell', 'doctor']]
+  for (const dir of [box.repo(), box.home])
+    for (const command of commands) {
+      const { stdout, stderr } = gitflip(dir, env, ...command, '--json')
+      expect(stderr, command.join(' ')).toBe('')
+      expect(stdout).not.toMatch(ANSI)
+      expect(JSON.parse(stdout), command.join(' ')).toHaveProperty('version', 1)
+    }
+})
+
+test('a reader that leaves early is not an error', async () => {
+  const { home, env } = sandbox()
+  for (const args of [['--help'], ['shell', 'init', '--shell', 'bash']]) {
+    const child = spawn(process.execPath, [CLI, ...args], { cwd: home, env })
+    let errors = ''
+    child.stderr.setEncoding('utf8').on('data', (text: string) => (errors += text))
+    child.stdout.destroy()
+    expect(await new Promise((resolve) => child.on('close', resolve))).toBe(0)
+    expect(errors).toBe('')
+  }
+})
+
+test('prompt has the same help as the rest', () => {
+  const { home, env } = sandbox()
+  const help = gitflip(home, env, '--help')
+  expect(gitflip(home, env, 'prompt', '--help')).toEqual(help)
+  expect(gitflip(home, env, 'prompt', '--nope')).toMatchObject({ status: 2, stdout: '' })
 })
 
 test('without a terminal, the bare command prints the summary and ends', () => {

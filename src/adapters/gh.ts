@@ -1,8 +1,10 @@
 import { z } from 'zod'
-import { safeLogin, type AccountAccess, type GithubCheck, type Status } from '../core/identity.js'
+import { safeLogin, type AccountAccess, type GithubCheck } from '../core/identity.js'
+import { HOST, readGh } from './gh-user.js'
 import type { Env, Result, Run } from './process.js'
 
-const HOST = 'github.com'
+export { readGh }
+
 const NETWORK_TIMEOUT = 8_000
 
 const AuthStatus = z.object({
@@ -28,22 +30,6 @@ const Repository = z.object({
 const Branch = z.object({ protected: z.boolean() })
 const Rules = z.array(z.object({ type: z.string() }))
 const User = z.object({ login: z.string() })
-
-/** Saved account from gh configuration: no network, no keyring, no tokens. */
-export async function readGh(run: Run, env: Env, signal?: AbortSignal): Promise<Status['gh']> {
-  const result = await run('gh', ['config', 'get', 'user', '--host', HOST], { signal })
-  const none = { user: null, savedUser: null, source: null, verification: 'unknown' } as const
-  if (!result.ok && result.reason === 'missing') return { ...none, status: 'missing' }
-
-  const savedUser = result.ok ? safeLogin(result.stdout.trim()) : null
-  // Presence only. The value never leaves this expression.
-  if (env['GH_TOKEN'] || env['GITHUB_TOKEN'])
-    return { ...none, status: 'env_token', savedUser, source: 'environment' }
-  if (savedUser)
-    return { ...none, status: 'configured', user: savedUser, savedUser, source: 'config' }
-  const noKey = result.ok ? result.stdout.trim() === '' : /could not find key/.test(result.stderr)
-  return { ...none, status: noKey ? 'no_session' : 'unavailable' }
-}
 
 type Answer = Pick<AccountAccess, 'state' | 'reason'>
 

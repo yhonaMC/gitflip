@@ -1,13 +1,23 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, open, readFile, realpath, rename, rm, stat } from 'node:fs/promises'
-import { homedir } from 'node:os'
-import { dirname, isAbsolute, join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { z } from 'zod'
 import { allowedValue } from '../core/auth.js'
 import { KEYS, type CloneState } from '../core/plan.js'
 import { checkField, COLORS, FIELDS, type Profile } from '../core/profile.js'
-import type { Env } from './process.js'
+import {
+  COLOR_MODES,
+  DEFAULT_PREFERENCES,
+  PLACEMENTS,
+  STYLES,
+  SYMBOL_SETS,
+  type Preferences,
+} from '../core/indicator.js'
+import { cloneFile, libraryFile, terminalFile, type StorePaths } from './paths.js'
+import { SHELLS, type Shell } from './shell/hooks.js'
+
+export { storePaths, type StorePaths } from './paths.js'
 
 export type StoreErrorCode =
   | 'DAMAGED'
@@ -25,8 +35,8 @@ export class StoreError extends Error {
   }
 }
 
-const codeOf = (error: unknown) => (error as NodeJS.ErrnoException | null)?.code
-const wrapped = (error: unknown) =>
+export const codeOf = (error: unknown) => (error as NodeJS.ErrnoException | null)?.code
+export const wrapped = (error: unknown) =>
   error instanceof StoreError
     ? error
     : new StoreError(
@@ -68,6 +78,22 @@ const LibraryFile = z
     }),
   )
 
+/** What the person chose for the terminal, and where GitFlip added its lines. */
+export interface Terminal extends Preferences {
+  installs: { shell: Shell; file: string; /** GitFlip created the file. */ created: boolean }[]
+}
+const TerminalFile = z.strictObject({
+  version: z.literal(1),
+  enabled: z.boolean(),
+  style: z.enum(STYLES),
+  symbols: z.enum(SYMBOL_SETS),
+  color: z.enum(COLOR_MODES),
+  placement: z.enum(PLACEMENTS),
+  installs: z.array(
+    z.strictObject({ shell: z.enum(SHELLS), file: z.string(), created: z.boolean() }),
+  ),
+})
+
 /** Phase 2 kept one value or null. */
 const Values = z.union([
   z.array(z.string()),
@@ -104,34 +130,6 @@ const CloneFile = z.strictObject({
   pending: OperationFile.nullable(),
 })
 
-export interface StorePaths {
-  config: string
-  state: string
-}
-
-/** Native folders of each system. Relative overrides are ignored, as XDG requires. */
-export function storePaths(env: Env, platform: NodeJS.Platform = process.platform): StorePaths {
-  const home = (platform === 'win32' ? env['USERPROFILE'] : env['HOME']) || homedir()
-  const folder = (variable: string, ...fallback: string[]) => {
-    const value = env[variable]
-    return value && isAbsolute(value) ? value : join(home, ...fallback)
-  }
-  if (platform === 'win32')
-    return {
-      config: join(folder('APPDATA', 'AppData', 'Roaming'), 'GitFlip'),
-      state: join(folder('LOCALAPPDATA', 'AppData', 'Local'), 'GitFlip', 'State'),
-    }
-  if (platform === 'darwin')
-    return {
-      config: join(home, 'Library', 'Preferences', 'gitflip'),
-      state: join(home, 'Library', 'Application Support', 'gitflip'),
-    }
-  return {
-    config: join(folder('XDG_CONFIG_HOME', '.config'), 'gitflip'),
-    state: join(folder('XDG_STATE_HOME', '.local', 'state'), 'gitflip'),
-  }
-}
-
 async function readJson<T>(file: string, schema: z.ZodType<T>, empty: T, latest = 1): Promise<T> {
   let text: string
   try {
@@ -153,16 +151,19 @@ async function readJson<T>(file: string, schema: z.ZodType<T>, empty: T, latest 
   return parsed.data
 }
 
+const writeJson = (file: string, value: unknown) =>
+  writeAtomic(file, JSON.stringify(value, null, 2) + '\n')
+
 /** Writes next to the target and renames, so readers see the old or the new file, never half. */
-async function writeJson(file: string, value: unknown) {
+export async function writeAtomic(file: string, data: string | Buffer, mode = 0o600) {
   // Keeps a link made by the user (for example to a dotfiles folder) instead of replacing it.
   const target = await realpath(file).catch(() => file)
   const temporary = `${target}.${randomUUID()}.tmp`
   try {
     await mkdir(dirname(target), { recursive: true, mode: 0o700 })
-    const handle = await open(temporary, 'wx', 0o600)
+    const handle = await open(temporary, 'wx', mode)
     try {
-      await handle.writeFile(JSON.stringify(value, null, 2) + '\n')
+      await handle.writeFile(data)
       await handle.sync()
     } finally {
       await handle.close()
@@ -252,8 +253,8 @@ async function withLock<T>(file: string, task: () => Promise<T>): Promise<T> {
 }
 
 export function createStore(paths: StorePaths) {
-  const library = join(paths.config, 'profiles.json')
-  const clone = (id: string) => join(paths.state, 'clones', `${id}.json`)
+  const library = libraryFile(paths)
+  const clone = (id: string) => cloneFile(paths, id)
   const readLibrary = async (): Promise<Library> => {
     const empty = { version: 1 as const, language: null, profiles: [] }
     const { profiles, language } = await readJson(library, LibraryFile, empty)
@@ -263,6 +264,17 @@ export function createStore(paths: StorePaths) {
     const empty = { version: 1 as const, last: null, pending: null }
     const { last, pending } = await readJson(clone(id), CloneFile, empty, CLONE_VERSION)
     return { last, pending }
+  }
+
+  const terminal = terminalFile(paths)
+  const readTerminal = async (): Promise<Terminal> => {
+    const empty = { version: 1 as const, ...DEFAULT_PREFERENCES, installs: [] }
+    const { enabled, style, symbols, color, placement, installs } = await readJson(
+      terminal,
+      TerminalFile,
+      empty,
+    )
+    return { enabled, style, symbols, color, placement, installs }
   }
 
   /** Renames a file that cannot be read. A healthy one, or a newer one, stays. */
@@ -289,6 +301,12 @@ export function createStore(paths: StorePaths) {
       ),
     setLibraryAside: () =>
       withLock(join(paths.config, 'profiles.lock'), () => setAside(library, readLibrary)),
+    readTerminal,
+    /** One change to the terminal at a time, also while it edits a file of the person. */
+    lockTerminal: <T>(task: () => Promise<T>) =>
+      withLock(join(paths.config, 'terminal.lock'), task),
+    writeTerminal: (value: Terminal) => writeJson(terminal, { version: 1, ...value }),
+    setTerminalAside: () => setAside(terminal, readTerminal),
     readClone,
     writeClone: (id: string, state: CloneState) =>
       writeJson(clone(id), { version: CLONE_VERSION, ...state }),

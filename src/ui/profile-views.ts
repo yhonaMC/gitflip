@@ -2,15 +2,26 @@ import type { Committed, Prepared } from '../app/change.js'
 import type { Ident } from '../core/identity.js'
 import { ACCOUNT_KEYS, helperLogin } from '../core/auth.js'
 import type { Change, Plan } from '../core/plan.js'
-import { checkField, COLORS, FIELDS, profileState, type Profile } from '../core/profile.js'
+import {
+  checkField,
+  COLORS,
+  FIELDS,
+  profileState,
+  type Field,
+  type Profile,
+} from '../core/profile.js'
 import type { Translate } from '../i18n/index.js'
 import { doctorView } from './doctor.js'
-import { wizardPages, type Editing, type Services, type Step } from './session.js'
+import { terminalView, type TerminalState } from './terminal-views.js'
+import type { Editing, Services, Step } from './session.js'
 import {
   accessRow,
+  cancel,
   GAP,
   ghRow,
+  inner,
   item,
+  loading,
   person,
   pushLogin,
   pushRow,
@@ -31,19 +42,17 @@ export interface Context {
   editing: Editing | null
   folders: Services['folders']
   writing: boolean
+  terminal: TerminalState | null
 }
 
-const inner = (title: string, blocks: Block[], actions: MenuItem[]): View => ({
-  title,
-  blocks,
-  actions,
-  keys: 'keys.inner',
-})
-const loading = (title: string, t: Translate): View => ({
-  ...inner(title, [statusMessage('info', t('loading.local'))], [item('back', t)]),
-  busy: true,
-})
-const cancel = (t: Translate): MenuItem => ({ id: 'back', label: t('action.cancel') })
+/** Pages of the assistant in order. Known data is not asked again; the summary can change it. */
+export function wizardPages({ method, values }: Editing): ('account' | 'color' | Field)[] {
+  if (method === 'manual') return ['name', 'authorName', 'email', 'github', 'color']
+  const missing = (['authorName', 'email'] as const).filter((f) => !checkField(f, values[f], []).ok)
+  return method === 'account'
+    ? ['account', 'name', ...missing.filter((f) => f !== 'email'), 'email']
+    : ['name', ...missing, 'github']
+}
 
 const profilesOf = (data: ViewData) => (data.library?.ok ? data.library.profiles : [])
 
@@ -425,8 +434,11 @@ function parts({ options, profileId }: Step, data: ViewData, t: Translate): View
   )
   // With one half already in place, the other one completes the profile.
   const single = author.status !== 'same' && account.status !== 'same'
+  // The name of each option says what will really change.
+  const rest =
+    author.status === 'same' ? 'onlyAccount' : account.status === 'same' ? 'onlyAuthor' : 'both'
   const actions: MenuItem[] = [
-    ...(isReady(both) ? [{ id: 'part:both', label: t('parts.both') }] : []),
+    ...(isReady(both) ? [{ id: 'part:both', label: t(`parts.${rest}`) }] : []),
     ...(isReady(author) && (single || !isReady(both))
       ? [{ id: 'part:author', label: t('parts.author') }]
       : []),
@@ -458,8 +470,16 @@ function review(step: Step, { data }: Context, t: Translate): View {
   const target = profilesOf(data).find((p) => p.id === step.profileId)
   const half = target?.github && step.parts !== 'both' ? (step.parts ?? 'author') : null
   const name = target?.name ?? ''
-  const title = undo ? t('undo.title') : t(half ? `review.title.${half}` : 'review.title', { name })
   const { prepared } = step
+  // The other half may be in place already. The title only promises what will change.
+  const changes = !half && target?.github && prepared?.status === 'ready' ? prepared.plan : null
+  const only = !changes?.account
+    ? changes && 'author'
+    : personLines(changes, t).length
+      ? null
+      : 'account'
+  const part = half ?? only
+  const title = undo ? t('undo.title') : t(part ? `review.title.${part}` : 'review.title', { name })
   if (!prepared) return loading(title, t)
   const problem = obstacle(prepared, t)
   if (problem || prepared.status !== 'ready' || !data.inspection.ok) {
@@ -637,7 +657,7 @@ function settings({ data, folders }: Context, t: Translate): View {
       GAP,
       { heading: t('settings.language') },
     ],
-    [option('auto'), option('es'), option('en'), item('back', t)],
+    [option('auto'), option('es'), option('en'), item('terminal', t), item('back', t)],
   )
 }
 
@@ -704,6 +724,10 @@ export function stepView(step: Step, context: Context, t: Translate): View {
         return typo(step, editing, t)
       case 'doctor':
         return step.diagnosis ? doctorView(data, step.diagnosis, t) : loading(t('doctor.title'), t)
+      default:
+        return context.terminal
+          ? terminalView(step.page, step, context.terminal, t)
+          : loading(t('term.title'), t)
     }
   }
 }

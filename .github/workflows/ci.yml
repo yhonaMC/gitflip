@@ -13,9 +13,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+            shells: bash zsh fish pwsh
+          - os: windows-latest
+            shells: powershell pwsh bash
+            # The first one in PATH may be the one that opens WSL.
+            bash: C:\Program Files\Git\bin\bash.exe
+          - os: macos-latest
+            shells: bash zsh fish pwsh
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 25
+    env:
+      # Without one of them its tests would be skipped and the result would look complete.
+      GITFLIP_REQUIRE_SHELLS: ${{ matrix.shells }}
+      GITFLIP_TEST_BASH: ${{ matrix.bash }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,5 +37,23 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # The images do not bring these shells.
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y zsh fish
+      - if: runner.os == 'macOS'
+        run: brew install fish
+      # The images change every week, and a new Git or credential manager has broken us before.
+      - name: Versions
+        shell: bash
+        run: |
+          for tool in node npm git gh bash zsh fish pwsh; do
+            if command -v "$tool" >/dev/null; then "$tool" --version 2>&1 | sed -n 1p; fi
+          done
+          git credential-manager --version 2>&1 | sed -n 1p || true
+          # Windows PowerShell on Windows. On macOS the image gives this name to PowerShell 7.
+          if command -v powershell >/dev/null; then
+            ls -l "$(command -v powershell)"
+            powershell -NoProfile -Command '"powershell: $($PSVersionTable.PSEdition) $($PSVersionTable.PSVersion)"'
+          fi
       - run: npm run check
       - run: npm run test:package

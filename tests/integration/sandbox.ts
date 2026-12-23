@@ -1,4 +1,5 @@
-import { execFileSync } from 'node:child_process'
+import { execFile, execFileSync, spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -19,11 +20,11 @@ export interface Sandbox {
   globalConfig: string
 }
 
-export function sandbox(): Sandbox {
+export function sandbox(name = 'home'): Sandbox {
   const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'gitflip-test-')))
   // Windows keeps the folder locked until a cancelled child has fully exited.
   onTestFinished(() => rm(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 }))
-  const home = join(root, 'home')
+  const home = join(root, name)
   mkdirSync(home)
   const globalConfig = join(home, 'gitconfig')
   writeFileSync(globalConfig, '')
@@ -59,6 +60,55 @@ export function sandbox(): Sandbox {
     return dir
   }
   return { root, home, env, repo, git, globalConfig }
+}
+
+/**
+ * Starts a program that never outlives its test. One cut off by its time limit would otherwise
+ * leave it running, with the temporary folder locked, and then open the next one.
+ */
+export function start(
+  program: string,
+  args: string[],
+  options: { cwd: string; env: NodeJS.ProcessEnv; input?: string; encoding?: BufferEncoding },
+) {
+  const { input = '', encoding = 'utf8', ...rest } = options
+  const windows = process.platform === 'win32'
+  // Elsewhere it leads a group, so that what it opened can be stopped with it.
+  const child = spawn(program, args, { ...rest, detached: !windows })
+  let text = ''
+  for (const stream of [child.stdout, child.stderr])
+    stream.setEncoding(encoding).on('data', (d: string) => (text += d))
+  let open = true
+  let stopped = false
+  const closed = once(child, 'close').finally(() => (open = false))
+  const output = closed.then(() => {
+    if (stopped) throw new Error('Stopped, because its test had ended')
+    return text
+  })
+  output.catch(() => undefined)
+  child.stdin.on('error', () => undefined)
+  child.stdin.end(input)
+  /** Only this program and the ones it opened. Waits until they have let go of the files. */
+  const stop = async () => {
+    const { pid } = child
+    if (open && pid !== undefined) {
+      stopped = true
+      if (!windows) {
+        try {
+          process.kill(-pid, 'SIGKILL')
+        } catch {
+          // It ended by itself meanwhile.
+        }
+      } else if (child.exitCode === null)
+        await new Promise((resolve) =>
+          execFile('taskkill', ['/PID', String(pid), '/T', '/F'], resolve),
+        )
+    }
+    await closed.catch(() => undefined)
+  }
+  // These run in reverse order: this one before the folder is deleted.
+  onTestFinished(stop)
+  return { output, stop }
 }
 
 export const ok = (stdout: string): Result => ({ ok: true, stdout })
