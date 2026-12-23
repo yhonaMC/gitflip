@@ -1,4 +1,5 @@
 import type { Status } from '../src/core/identity.js'
+import type { Profile } from '../src/core/profile.js'
 
 /** Fictitious identity shared by unit and TUI tests. */
 export const sampleStatus = (): Status => ({
@@ -40,4 +41,16 @@ export const sampleStatus = (): Status => ({
     verification: 'unknown',
   },
   findings: ['PREFERENCES_DIFFER'],
+})
+
+export const sampleProfile = (change: Partial<Profile> = {}): Profile => ({
+  id: '00000000-0000-4000-8000-000000000001',
+  name: 'Personal',
+  authorName: 'Alex Rivera',
+  email: 'alex@home.example',
+  github: { username: 'alex-home', host: 'github.com' },
+  color: 'violet',
+  createdAt: '2026-01-02T03:04:05.000Z',
+  updatedAt: '2026-01-02T03:04:05.000Z',
+  ...change,
 })
