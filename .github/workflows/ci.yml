@@ -50,5 +50,10 @@ jobs:
             if command -v "$tool" >/dev/null; then "$tool" --version 2>&1 | sed -n 1p; fi
           done
           git credential-manager --version 2>&1 | sed -n 1p || true
+          # Windows PowerShell on Windows. On macOS the image gives this name to PowerShell 7.
+          if command -v powershell >/dev/null; then
+            ls -l "$(command -v powershell)"
+            powershell -NoProfile -Command '"powershell: $($PSVersionTable.PSEdition) $($PSVersionTable.PSVersion)"'
+          fi
       - run: npm run check
       - run: npm run test:package
