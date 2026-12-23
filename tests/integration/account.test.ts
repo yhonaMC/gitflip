@@ -3,7 +3,7 @@ import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { delimiter, join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { askCredential, gcmHas } from '../../src/adapters/git.js'
-import { createRunner, type Run } from '../../src/adapters/process.js'
+import { createRunner, type Result, type Run } from '../../src/adapters/process.js'
 import { createStore } from '../../src/adapters/store.js'
 import { createChanges, type Changes } from '../../src/app/change.js'
 import type { Parts } from '../../src/core/plan.js'
@@ -151,6 +151,26 @@ test('GCM: a local preference, chosen only when GCM has the account', async () =
   const other = clone('b')
   await use(at(other, gcm('')), home, 'account')
   expect(await gitAnswers(box, other)).toBe('secret-alex-home')
+})
+
+// GCM 3 writes the list to stderr and leaves stdout empty (seen in Git for Windows 2.56).
+test.each<[string, Result, string]>([
+  ['the list', { ok: true, stdout: '', stderr: 'other\r\nAlex-Home\r\n' }, 'gcm'],
+  [
+    'a message that names it',
+    { ok: true, stdout: '', stderr: 'no alex-home here\n' },
+    'gh_account',
+  ],
+  ['a failure', fail(1, 'alex-home\n'), 'gh_account'],
+])('GCM 3 answers in stderr: %s', async (_, answer, method) => {
+  const { clone, at } = setup('[credential]\n\thelper = manager\n')
+  const wrap =
+    (run: Run): Run =>
+    (tool, args, options) =>
+      args.includes('credential-manager') ? Promise.resolve(answer) : run(tool, args, options)
+  expect(await at(clone('a'), wrap).prepare(home, 'account')).toMatchObject({
+    plan: { account: { method } },
+  })
 })
 
 describe('what cannot change keeps working for the rest', () => {

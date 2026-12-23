@@ -361,7 +361,9 @@ const NO_ALIAS = ['-c', 'alias.credential-manager=!exit 9']
 /** Whether Git Credential Manager has this account. It lists names only, without a network. */
 export async function gcmHas(run: Run, login: string): Promise<boolean> {
   const args = [...NO_ALIAS, 'credential-manager', 'github', 'list']
-  const names = lines(await run('git', args, { timeoutMs: 10_000 }))
+  const result = await run('git', args, { timeoutMs: 10_000 })
+  // Version 3 writes the list to stderr. Only a whole line equal to the account counts.
+  const names = result.ok ? `${result.stdout}\n${result.stderr ?? ''}`.split('\n') : []
   return names.some((name) => name.trim().toLowerCase() === login.toLowerCase())
 }
 

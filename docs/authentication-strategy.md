@@ -39,6 +39,23 @@ bloqueada. `git credential fill` muestra qué credencial elegiría Git **sin env
 
 Las dos primeras filas y la del helper fijo se repiten en `tests/integration/real-auth.test.ts`.
 
+### Dónde responde GCM: el fallo de CI en Windows
+
+El 2026-12-22 `real-auth.test.ts` falló en el Windows de GitHub Actions: esperaba el método `gcm` y obtuvo
+`gh_account`. En local pasaba.
+
+- **Diferencia entre equipos.** La imagen de CI traía Git 2.56.1.windows.2, que incluye GCM 3.1.0. El equipo de
+  desarrollo tiene GCM 2.7.3. Con ese Git y GCM el fallo se repite en local, con gh 2.93 y con gh 2.107.
+- **Causa.** `git credential-manager github list` termina con código 0 en ambas versiones, pero GCM 3.1.0 escribe
+  las cuentas en **stderr** y deja stdout vacío. GitFlip leía solo stdout, creía que GCM no tenía la cuenta y
+  pasaba al método `gh_account`. No se sabe si el cambio de GCM es intencionado.
+- **Clase de fallo.** Es de la implementación, no de la prueba ni de CI. Afectaba a cualquiera con GCM 3: sin
+  sesión de esa cuenta en `gh`, GitFlip decía que no había ninguna.
+- **Corrección.** `gcmHas` lee las dos salidas, solo si el programa terminó bien, y exige que una línea completa sea
+  igual a la cuenta. Un mensaje que la mencione no cuenta.
+- **Pruebas.** `account.test.ts` reproduce la salida de GCM 3 con un doble y falla sin la corrección. La prueba
+  original no cambió y pasa con GCM 2.7.3 y con la combinación de CI (Git 2.56.1.2, GCM 3.1.0, gh 2.107).
+
 ## Dos métodos
 
 **`gcm`.** Si todos los gestores activos son GCM y GCM ya tiene la cuenta, se escribe:

@@ -5,7 +5,12 @@ import { delimiter, isAbsolute, join } from 'node:path'
 export type Env = Record<string, string | undefined>
 
 export type Result =
-  | { ok: true; stdout: string }
+  | {
+      ok: true
+      stdout: string
+      /** Some tools answer here. Never shown. */
+      stderr?: string
+    }
   | {
       ok: false
       reason: 'missing' | 'timeout' | 'cancelled' | 'failed'
@@ -90,7 +95,7 @@ export function createRunner({ cwd, env }: { cwd: string; env: Env }): Run {
         },
         (error, stdout, stderr) => {
           if (!error) {
-            resolve({ ok: true, stdout })
+            resolve({ ok: true, stdout, stderr })
             return
           }
           const code = typeof error.code === 'number' ? error.code : null
