@@ -13,7 +13,7 @@ import {
 import { readGh } from './gh-user.js'
 import { classify, readPush, type Git, type GitError } from './git.js'
 import { cloneIdOf } from './paths.js'
-import type { Env, Result, Run } from './process.js'
+import { directGit, type Env, type Result, type Run } from './process.js'
 
 /**
  * The same identity as `readGit`, with two Git processes instead of a dozen, plus the files it
@@ -99,7 +99,8 @@ const read = (file: string) => {
 }
 
 export async function readPrompt(run: Run, env: Env, cwd: string): Promise<PromptReading> {
-  const git: Git = (...args) => run('git', args)
+  const program = directGit(env)
+  const git: Git = (...args) => run(program, args)
   const home = env['HOME'] || (process.platform === 'win32' && env['USERPROFILE']) || homedir()
   const xdg = env['XDG_CONFIG_HOME'] || join(home, '.config')
   const watch = env['GIT_CONFIG_GLOBAL']

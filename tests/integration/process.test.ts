@@ -1,7 +1,8 @@
+import { execFileSync } from 'node:child_process'
 import { chmodSync, copyFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { delimiter, dirname, join } from 'node:path'
 import { expect, test } from 'vitest'
-import { createRunner, findExecutable } from '../../src/adapters/process.js'
+import { createRunner, directGit, findExecutable } from '../../src/adapters/process.js'
 import { sandbox } from './sandbox.js'
 
 const nodeDir = dirname(process.execPath)
@@ -89,3 +90,22 @@ test('children cannot prompt, trace or send telemetry', async () => {
   expect(seen).not.toHaveProperty('GH_FORCE_TTY')
   expect(seen).not.toHaveProperty('GH_DEBUG')
 })
+
+test.skipIf(process.platform !== 'win32')(
+  'the Git behind the launcher of Windows reads the same settings',
+  () => {
+    const box = sandbox()
+    const dir = box.repo()
+    // Without the variables of the test, so that the files of the installation count too.
+    const hidden = ['HOME', 'GIT_CONFIG_NOSYSTEM', 'GIT_CONFIG_GLOBAL']
+    const env = Object.fromEntries(Object.entries(box.env).filter(([k]) => !hidden.includes(k)))
+    const read = (git: string) =>
+      execFileSync(git, ['config', '--list', '--show-origin', '--show-scope', '-z'], {
+        cwd: dir,
+        env,
+        encoding: 'utf8',
+      })
+    expect(read(directGit(env))).toBe(read('git'))
+    expect(directGit({ PATH: '' })).toBe('git')
+  },
+)
