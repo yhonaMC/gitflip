@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -55,6 +55,18 @@ test('every JSON answer is one document without colors, in and out of a project'
       expect(stdout).not.toMatch(ANSI)
       expect(JSON.parse(stdout), command.join(' ')).toHaveProperty('version', 1)
     }
+})
+
+test('a reader that leaves early is not an error', async () => {
+  const { home, env } = sandbox()
+  for (const args of [['--help'], ['shell', 'init', '--shell', 'bash']]) {
+    const child = spawn(process.execPath, [CLI, ...args], { cwd: home, env })
+    let errors = ''
+    child.stderr.setEncoding('utf8').on('data', (text: string) => (errors += text))
+    child.stdout.destroy()
+    expect(await new Promise((resolve) => child.on('close', resolve))).toBe(0)
+    expect(errors).toBe('')
+  }
 })
 
 test('prompt has the same help as the rest', () => {
