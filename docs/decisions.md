@@ -152,7 +152,7 @@ Compatibilidad en [shell-integration.md](shell-integration.md) y tiempos en [per
 - **Un perfil nunca se deduce solo del correo**: también cuentan el nombre y la cuenta. Si varios encajan, dice
   «Varios perfiles». Si no se puede saber, lo dice o no muestra nada.
 - **Bloque administrado de una línea que carga un script propio.** Actualizar GitFlip no obliga a editar el archivo
-  de la persona. La línea parte de `$env:APPDATA` o `$HOME` para no escribir su nombre de usuario.
+  de la persona. La línea parte de `$env:APPDATA`, `$env:HOME` o `$HOME` para no escribir su nombre de usuario.
 - **Edición por bytes**: cada byte es un carácter, salvo UTF-16 con marca. Desinstalar devuelve los mismos bytes.
 - **Orden al instalar**: script, preferencias y, al final, el archivo de la persona en un solo paso. Una
   interrupción deja ese archivo intacto. Se compara antes de escribir con lo que se revisó.
@@ -177,6 +177,12 @@ Compatibilidad en [shell-integration.md](shell-integration.md) y tiempos en [per
   «Configuración incompleta» hasta activarlo otra vez.
 - **`GITFLIP_SESSION` dice qué hay cargado en esta terminal**, porque los archivos instalados no lo demuestran. Se
   acepta solo si nombra la shell que abrió GitFlip. Si no se sabe cuál es, responde que no se puede saber.
+- **Fuera de Windows, `powershell` es PowerShell 7.** Windows PowerShell no existe allí, así que ese nombre solo puede
+  abrir la edición Core. En Windows siguen siendo dos programas distintos.
+- **Las pruebas de PowerShell solo ven los módulos que trae la shell.** Con una carpeta personal temporal, Windows
+  PowerShell no guarda su lista de comandos y cada sesión leía todos los módulos del equipo: unos 23 s en CI.
+- **Un programa abierto por una prueba termina con ella** (`start` en `sandbox.ts`), también si se agota el tiempo.
+  Antes seguía abierto y la carpeta temporal no se podía borrar (`EBUSY`).
 - **Warp solo recibe un consejo.** No declara qué prompt está activo, así que GitFlip no lo afirma ni lo cambia.
 - **Desinstalar conserva `terminal.json`** con el estilo elegido, y dice qué quitó de cada archivo.
 - **Un archivo de solo lectura se respeta.** Sustituirlo solo exige permiso en la carpeta, y por eso se comprueba.
