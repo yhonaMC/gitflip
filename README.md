@@ -6,7 +6,7 @@ Use a different identity in each project: the author of your commits and the Git
 See which one will be used and switch it with profiles, without touching other projects or the `gh` session.
 
 ```text
-  GitFlip  v0.1.0-dev.0
+  GitFlip  v0.2.0-dev.0
   demo-shop  /  main
 
   Profile       ● Personal  in use
@@ -63,10 +63,10 @@ Access to demo/demo-shop
 ! main has rules: you may need a pull request to push to it.
 ```
 
-**Status:** in development, not published on npm. Switching the account is **experimental**: it was tested
-with real Git, Git Credential Manager and `gh`, but with invented accounts. It has been used by hand only on
-Windows. SSH and GitHub Enterprise are not supported yet. See
-[docs/progress.md](docs/progress.md).
+**Status:** in development, not published on npm. It has been used by hand only on Windows; Linux and macOS are
+not validated. Switching the account is **experimental**: the automatic tests use real Git, Git Credential
+Manager and `gh` with invented accounts. SSH and GitHub Enterprise are not supported yet. See
+[docs/release-readiness.md](docs/release-readiness.md) (in Spanish).
 
 ## Run it from a clone
 
@@ -86,20 +86,22 @@ terminal.
 
 To inspect another project, go to its folder and run `node /path/to/this/clone/dist/cli.js`.
 
-| Command                  | What it does                                             |
-| ------------------------ | -------------------------------------------------------- |
-| `gitflip`                | Open the start screen. In a pipe, print the summary      |
-| `gitflip status`         | Print the summary                                        |
-| `gitflip status --json`  | Print a JSON document                                    |
-| `gitflip profiles`       | Manage profiles. In a pipe, print them separated by tabs |
-| `gitflip add`            | Create a profile                                         |
-| `gitflip use [profile]`  | Review and apply a profile to this project               |
-| `gitflip undo`           | Undo the last change in this project                     |
-| `gitflip doctor`         | Diagnose the project and go to each solution             |
-| `gitflip doctor --json`  | Print the diagnosis as a JSON document                   |
-| `--lang es`, `--lang en` | Chooses the language. Otherwise the system one is used   |
-| `--plain`                | Numbered text, without colors or cursor movement         |
-| `--help`, `--version`    | Work outside a Git project too                           |
+| Command                  | What it does                                                                                                          |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `gitflip`                | Open the start screen. In a pipe, print the summary                                                                   |
+| `gitflip status`         | Print the summary                                                                                                     |
+| `gitflip status --json`  | Print a JSON document                                                                                                 |
+| `gitflip profiles`       | Manage profiles. In a pipe, print them separated by tabs                                                              |
+| `gitflip add`            | Create a profile                                                                                                      |
+| `gitflip use [profile]`  | Review and apply a profile to this project                                                                            |
+| `gitflip undo`           | Undo the last change in this project                                                                                  |
+| `gitflip doctor`         | Diagnose the project and go to each solution                                                                          |
+| `gitflip doctor --json`  | Print the diagnosis as a JSON document                                                                                |
+| `gitflip prompt`         | Prints the indicator in one line. Accepts `--style`, `--path`, `--plain`, `--no-color` and `--json`                   |
+| `gitflip shell`          | [Terminal integration](#in-your-terminal): `install`, `uninstall`, `status`, `enable`, `disable`, `preview`, `doctor` |
+| `--lang es`, `--lang en` | Chooses the language. Otherwise the system one is used                                                                |
+| `--plain`                | Numbered text, without colors or cursor movement                                                                      |
+| `--help`, `--version`    | Work outside a Git project too                                                                                        |
 
 Keys: ↑ ↓ move, Enter chooses, Esc goes back, `?` explains the terms, Ctrl+C exits. `NO_COLOR` is
 respected. It opens on a separate screen and leaves a short summary when you exit. `TERM=dumb`, `INK_SCREEN_READER=true` and windows under 36 columns use the numbered text.
@@ -150,6 +152,25 @@ repeated values, an author from an included file, `author.name` or `author.email
 that set the author, or is a bare repository. Undo restores author and account in one step, including the
 absence of a key, and stops if another program changed them.
 
+## In your terminal
+
+Optional: the prompt can always show the identity of each project, and update when you change folder, profile
+or settings.
+
+```text
+● Personal · alex-home │ PS C:\projects\demo-shop>
+```
+
+Turn it on in **Settings → Terminal integration**, or with `gitflip shell install`. Before writing it shows the
+file and the exact three lines. It works in PowerShell 5.1 and 7 and in Git Bash; Zsh and Fish are experimental.
+Starship and Oh My Posh receive the text in a variable, with a few lines that you copy.
+
+In Warp, choose **Shell (PS1)** in Settings → Appearance → Input type.
+
+To remove it, `gitflip shell uninstall`, which keeps your style and profiles, or delete by hand the lines between the
+`gitflip managed integration` marks. Compatibility, styles and recovery are in
+[docs/shell-integration.md](docs/shell-integration.md) and times in [docs/performance.md](docs/performance.md), both in Spanish.
+
 ## Privacy and limits
 
 - No telemetry, account or server. Data is kept only on your computer:
@@ -165,6 +186,9 @@ absence of a key, and stops if another program changed them.
   projects keep the author they have.
 
 - Inside a project only the four keys above are written, after you confirm.
+- The terminal integration, if you turn it on, adds three lines to the file of your shell and keeps in those
+  folders a script, your preferences and a private copy of that file. Drawing the prompt does not use the network
+  or ask for credentials. The profile name and the account are visible in the terminal, also in screenshots.
 - Opening it does not use the network. "Check access", "Use an existing GitHub account" and "Look up the
   addresses" do, only when you choose them.
 - "Look up the addresses" reads the verified addresses of an account if its session already allows it.

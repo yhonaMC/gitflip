@@ -89,7 +89,7 @@ Comprobado con gh 2.93, tokens ficticios y configuración aislada, y con la docu
 
 ## Cambio de autor (fase 2)
 
-- `core/plan.ts` decide sin E/S; `app/change.ts` ejecuta. Solo `writeAuthorKey` escribe en Git, con
+- `core/plan.ts` decide sin E/S; `app/change.ts` ejecuta. Solo `writeSetting` escribe en Git, con
   `git config --local`. Al quitar una clave se usa `--fixed-value` para borrar solo el valor propio.
 - **Transacción:** bloqueo del clon, relectura y comparación con lo revisado, diario pendiente, escritura,
   verificación y cierre. Si algo falla se restauran solo los valores que aún son los de GitFlip.
@@ -138,6 +138,55 @@ La investigación, los métodos y la matriz están en
 - **Dominios mal escritos.** Se compara con seis dominios habituales y se avisa si hay un solo error. Los
   reales parecidos (`ymail.com`, `mail.com`, `email.com`) se excluyen. `gmail.co` se puede conservar.
 
+## Integración con la terminal (fase 4)
+
+Compatibilidad en [shell-integration.md](shell-integration.md) y tiempos en [performance.md](performance.md).
+
+- **La shell guarda la respuesta y decide cuándo preguntar.** Compara fechas con funciones propias; Node solo se
+  ejecuta si algo cambió. No hay proceso residente, archivo de caché ni componente nativo.
+- **`cli.ts` solo elige programa**: `prompt.ts` o `main.ts`. Así el indicador no carga la interfaz.
+- **`prompt-git.ts` reutiliza las reglas de `git.ts`** con respuestas ya leídas, para que no haya dos versiones de
+  «qué cuenta se usará». Las pruebas comparan ambas lecturas en once configuraciones.
+- **`resolve-prompt.ts` valida sin Zod**, que cuesta más que todo lo demás. Nunca escribe a partir de lo que lee;
+  `store.ts` sigue validando con Zod antes de escribir.
+- **Un perfil nunca se deduce solo del correo**: también cuentan el nombre y la cuenta. Si varios encajan, dice
+  «Varios perfiles». Si no se puede saber, lo dice o no muestra nada.
+- **Bloque administrado de una línea que carga un script propio.** Actualizar GitFlip no obliga a editar el archivo
+  de la persona. La línea parte de `$env:APPDATA` o `$HOME` para no escribir su nombre de usuario.
+- **Edición por bytes**: cada byte es un carácter, salvo UTF-16 con marca. Desinstalar devuelve los mismos bytes.
+- **Orden al instalar**: script, preferencias y, al final, el archivo de la persona en un solo paso. Una
+  interrupción deja ese archivo intacto. Se compara antes de escribir con lo que se revisó.
+- **`disable` y `enable` no piden confirmación**: solo cambian una preferencia de GitFlip.
+- **Motores por variable de entorno** en vez de un comando por prompt, que sería un proceso cada vez.
+- **Integración sin instalar en Ajustes**: se ofrece solo ahí y en `gitflip shell`. Nada la activa por su cuenta.
+
+## Estabilización (fase 4.5)
+
+- **`Result` conserva stderr también cuando el programa termina bien.** Solo lo usa `gcmHas`. Nunca se muestra. El
+  motivo está en [authentication-strategy.md](authentication-strategy.md#dónde-responde-gcm-el-fallo-de-ci-en-windows).
+- **Git sin la envoltura de Windows.** `cmd\git.exe` prepara variables y arranca el Git real. Para leer
+  configuración no hace falta: `directGit` va directo cuando reconoce esa instalación. Una prueba compara las dos
+  lecturas, con valor, origen y nivel. El resto de GitFlip sigue usando la envoltura.
+- **`○` en vez de `?` cuando no hay perfil.** El `?` se confundía con un carácter mal dibujado. En ASCII sigue
+  siendo `[? Sin perfil]`.
+- **El script de PowerShell solo contiene ASCII.** Windows PowerShell estropea lo demás al pasarlo por una tubería, así
+  que las rutas con acentos se escriben con `[char]`. Antes la activación temporal no mostraba nada en esos casos.
+- **Separador `│` entre el indicador y el prompt.** Lo manda Node y lo coloca cada shell. No es una preferencia. Se
+  omite si no hay indicador, si el prompt empieza en otra línea y con un motor que usa la variable.
+- **El protocolo pasa a `gitflip-prompt-2`.** Un script de la versión anterior no muestra nada, y GitFlip indica
+  «Configuración incompleta» hasta activarlo otra vez.
+- **`GITFLIP_SESSION` dice qué hay cargado en esta terminal**, porque los archivos instalados no lo demuestran. Se
+  acepta solo si nombra la shell que abrió GitFlip. Si no se sabe cuál es, responde que no se puede saber.
+- **Warp solo recibe un consejo.** No declara qué prompt está activo, así que GitFlip no lo afirma ni lo cambia.
+- **Desinstalar conserva `terminal.json`** con el estilo elegido, y dice qué quitó de cada archivo.
+- **Un archivo de solo lectura se respeta.** Sustituirlo solo exige permiso en la carpeta, y por eso se comprueba.
+- **Las opciones nombran el cambio real.** Si el autor ya coincide, «Cambiar cuenta de GitHub». El historial sigue
+  registrando el perfil completo, porque el resultado lo es.
+- **CI exige sus shells** con `GITFLIP_REQUIRE_SHELLS`: si falta una, falla en vez de omitir sus pruebas. Fish se
+  instala también en macOS, y se imprimen las versiones porque las imágenes cambian cada semana.
+- **Descartado:** agrupar el código para ganar unos 7 ms (exige un empaquetador) y la caché de compilación de Node
+  (no mejora).
+
 ## Interfaz
 
 - `ui/session.ts` contiene la navegación y las acciones, sin React ni terminal. `App.tsx` y `plain.ts`
@@ -172,9 +221,15 @@ Amplía el ejemplo de `status --json` del plan inicial sin quitar campos. Añade
 `gitflip doctor --json` es otro documento, también con `version: 1`: `summary` cuenta por nivel y `checks`
 lista `id`, `status`, `code`, `message` y `command`. Los códigos son estables; los mensajes, no.
 
+La fase 4.5 añade a `shell status --json` los campos `state` (`not_installed`, `on`, `off`, `temporary`,
+`incomplete` o `unsupported`), `detected.unsupported` y `detected.session`, y el estado `stale` en `installed`.
+Los campos anteriores no cambian.
+
+La fase 4 añade tres documentos, con `version: 1`: `prompt --json` (`state`, `profile`, `account`, `transport`,
+`remote`, `alert` y `text`; nada fuera de un proyecto salvo `state: outside`), `shell status --json` y
+`shell doctor --json`. Las rutas empiezan por `~` cuando están en la carpeta personal.
+
 ## Aplazado a propósito
 
-- Preferencia de idioma guardada y Ajustes: necesitan el almacén de la fase 2.
-- `git-common-dir`, valores duplicados y bloqueo por worktrees: solo afectan a escrituras.
 - SSH y GitHub Enterprise: `accountBlock` ya los distingue y explica, sin escribir nada.
-- `CONTRIBUTING`, `SECURITY`, `CHANGELOG` y plantillas: fase 4, requieren datos del titular.
+- `CONTRIBUTING`, `SECURITY`, `CHANGELOG` y plantillas: fase 5, requieren datos del titular.
