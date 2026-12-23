@@ -1,5 +1,6 @@
 import stringWidth from 'string-width'
 import { describe, expect, test } from 'vitest'
+import { hookScript, quote, SHELLS } from '../../src/adapters/shell/hooks.js'
 import {
   draw,
   indicate,
@@ -129,5 +130,26 @@ describe('names are only text', () => {
     const text = named('a\x1b[31m$(id)`id`%F{red}\\w\r\n\u202eb')
     // eslint-disable-next-line no-control-regex
     expect(text).not.toMatch(/[\x00-\x1f\x7f\u202e$`%\\{}]/)
+  })
+})
+
+describe('scripts', () => {
+  const program = { node: "/opt/o'node", cli: '/x/$(id)/`id`/cli.js', marks: '/m @CLI@' }
+  test.each(SHELLS)('%s: paths are literals and no marker is left', (shell) => {
+    const script = hookScript(shell, program)
+    expect(script).toContain('/x/$(id)/`id`/cli.js')
+    expect(script).not.toMatch(/@(NODE|ENV|FIND|ALWAYS|MODE|PROTOCOL|MAX_AGE|NARROW)@/)
+    expect(script).not.toMatch(/\b(Invoke-Expression|iex|eval)\b/)
+  })
+  test.each(['powershell', 'pwsh'] as const)('%s: only ASCII, whatever the paths', (shell) => {
+    const script = hookScript(shell, { ...program, cli: 'C:\\José 中\\cli.js' }, true)
+    expect(script).not.toMatch(/[^ -~\s]/)
+  })
+  test('quotes', () => {
+    expect(quote.ps1("a'b")).toBe("'a''b'")
+    // Windows PowerShell damages other characters on their way through a pipe.
+    expect(quote.ps1('a’ñ')).toBe("('a'+[char]8217+''+[char]241+'')")
+    expect(quote.bash("a'b")).toBe(`'a'\\''b'`)
+    expect(quote.fish("a'b\\")).toBe("'a\\'b\\\\'")
   })
 })
