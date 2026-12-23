@@ -1,13 +1,14 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, open, readFile, realpath, rename, rm, stat } from 'node:fs/promises'
-import { homedir } from 'node:os'
-import { dirname, isAbsolute, join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { z } from 'zod'
 import { allowedValue } from '../core/auth.js'
 import { KEYS, type CloneState } from '../core/plan.js'
 import { checkField, COLORS, FIELDS, type Profile } from '../core/profile.js'
-import type { Env } from './process.js'
+import { cloneFile, libraryFile, type StorePaths } from './paths.js'
+
+export { storePaths, type StorePaths } from './paths.js'
 
 export type StoreErrorCode =
   | 'DAMAGED'
@@ -103,34 +104,6 @@ const CloneFile = z.strictObject({
   last: OperationFile.nullable(),
   pending: OperationFile.nullable(),
 })
-
-export interface StorePaths {
-  config: string
-  state: string
-}
-
-/** Native folders of each system. Relative overrides are ignored, as XDG requires. */
-export function storePaths(env: Env, platform: NodeJS.Platform = process.platform): StorePaths {
-  const home = (platform === 'win32' ? env['USERPROFILE'] : env['HOME']) || homedir()
-  const folder = (variable: string, ...fallback: string[]) => {
-    const value = env[variable]
-    return value && isAbsolute(value) ? value : join(home, ...fallback)
-  }
-  if (platform === 'win32')
-    return {
-      config: join(folder('APPDATA', 'AppData', 'Roaming'), 'GitFlip'),
-      state: join(folder('LOCALAPPDATA', 'AppData', 'Local'), 'GitFlip', 'State'),
-    }
-  if (platform === 'darwin')
-    return {
-      config: join(home, 'Library', 'Preferences', 'gitflip'),
-      state: join(home, 'Library', 'Application Support', 'gitflip'),
-    }
-  return {
-    config: join(folder('XDG_CONFIG_HOME', '.config'), 'gitflip'),
-    state: join(folder('XDG_STATE_HOME', '.local', 'state'), 'gitflip'),
-  }
-}
 
 async function readJson<T>(file: string, schema: z.ZodType<T>, empty: T, latest = 1): Promise<T> {
   let text: string
@@ -252,8 +225,8 @@ async function withLock<T>(file: string, task: () => Promise<T>): Promise<T> {
 }
 
 export function createStore(paths: StorePaths) {
-  const library = join(paths.config, 'profiles.json')
-  const clone = (id: string) => join(paths.state, 'clones', `${id}.json`)
+  const library = libraryFile(paths)
+  const clone = (id: string) => cloneFile(paths, id)
   const readLibrary = async (): Promise<Library> => {
     const empty = { version: 1 as const, language: null, profiles: [] }
     const { profiles, language } = await readJson(library, LibraryFile, empty)

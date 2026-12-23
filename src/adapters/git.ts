@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto'
-import { realpathSync } from 'node:fs'
 import {
   appliesTo,
   clean,
@@ -17,6 +15,7 @@ import {
 } from '../core/identity.js'
 import { ACCOUNT_KEYS, trustedHelper, type AccountScope } from '../core/auth.js'
 import { KEYS, type Change, type Scope } from '../core/plan.js'
+import { cloneIdOf } from './paths.js'
 import type { Env, Result, Run } from './process.js'
 
 export type GitError = 'NOT_A_REPOSITORY' | 'GIT_MISSING' | 'GIT_UNTRUSTED' | 'GIT_FAILED'
@@ -240,19 +239,16 @@ export async function readScope(
     const { 'user.name': names, 'user.email': emails } = values(entries)
     return { name: names.at(-1) ?? null, email: emails.at(-1) ?? null }
   }
-  let folder: string
+  let cloneId: string
   try {
-    folder = realpathSync.native(commonDir)
+    cloneId = cloneIdOf(commonDir)
   } catch {
     return failed('GIT_FAILED')
   }
   return {
     ok: true,
     value: {
-      cloneId: createHash('sha256')
-        .update(process.platform === 'win32' ? folder.toLowerCase() : folder)
-        .digest('hex')
-        .slice(0, 32),
+      cloneId,
       bare: bare === 'true',
       worktrees: lines(worktrees).filter((l) => l.startsWith('worktree ')).length,
       worktreeConfig:
