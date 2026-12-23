@@ -1,7 +1,8 @@
 import type { Status } from '../src/core/identity.js'
 import { ACCOUNT_KEYS, type AccountScope } from '../src/core/auth.js'
-import type { Scope } from '../src/core/plan.js'
+import type { Plan, Scope } from '../src/core/plan.js'
 import type { Profile } from '../src/core/profile.js'
+import type { Services } from '../src/ui/session.js'
 
 /** Fictitious identity shared by unit and TUI tests. */
 export const sampleStatus = (): Status => ({
@@ -56,6 +57,97 @@ export const sampleProfile = (change: Partial<Profile> = {}): Profile => ({
   updatedAt: '2026-01-02T03:04:05.000Z',
   ...change,
 })
+
+/** In-memory services with the same answers as the real ones. Any of them can be replaced. */
+export function sampleServices(change: Partial<Services> = {}, profiles: Profile[] = []) {
+  const library = { profiles: [...profiles], language: null as 'es' | 'en' | null }
+  const services: Services = {
+    inspect: () => Promise.resolve({ ok: true, status: sampleStatus() }),
+    check: () => Promise.reject(new Error('not expected')),
+    accounts: () =>
+      Promise.resolve({ logins: ['alex-work', 'alex-home'], active: 'alex-work', complete: true }),
+    identity: () => Promise.resolve({ name: 'Alex Rivera', email: 'alex@work.example' }),
+    profiles: {
+      load: () => Promise.resolve({ ok: true, ...library, profiles: [...library.profiles] }),
+      save: (draft, base) => {
+        const profile = sampleProfile({
+          id: base?.id ?? `id-${library.profiles.length + 1}`,
+          name: draft.name,
+          authorName: draft.authorName,
+          email: draft.email,
+          github: draft.github ? { username: draft.github, host: 'github.com' } : null,
+          color: draft.color,
+        })
+        library.profiles = [...library.profiles.filter((p) => p.id !== profile.id), profile]
+        return Promise.resolve({ ok: true, profile })
+      },
+      remove: (id) => {
+        library.profiles = library.profiles.filter((p) => p.id !== id)
+        return Promise.resolve({ ok: true })
+      },
+      setLanguage: (language) => {
+        library.language = language
+        return Promise.resolve({ ok: true })
+      },
+      setAside: () => Promise.resolve({ ok: true }),
+    },
+    changes: {
+      read: () => Promise.resolve({ ok: true, last: null, pending: null }),
+      prepare: (profile) => Promise.resolve({ status: 'ready', plan: samplePlan(profile) }),
+      options: (profile) => {
+        const ready = { status: 'ready', plan: samplePlan(profile) } as const
+        const account = profile.github
+          ? ({ status: 'ready', plan: jointPlan(profile) } as const)
+          : ({ status: 'blocked', block: 'NO_ACCOUNT' } as const)
+        return Promise.resolve({ author: ready, account, both: account })
+      },
+      scope: () => Promise.resolve(sampleScope()),
+      accountScope: () => Promise.resolve(sampleAccountScope()),
+      prepareUndo: () => Promise.resolve({ status: 'none' }),
+      commit: () => Promise.resolve({ status: 'done' }),
+      recover: () => Promise.resolve({ status: 'done' }),
+      dismiss: () => Promise.resolve({ ok: true }),
+      forget: () => Promise.resolve({ ok: true }),
+      setAside: () => Promise.resolve({ ok: true }),
+    },
+    emails: () => Promise.reject(new Error('not expected')),
+    diagnose: () =>
+      Promise.resolve({
+        versions: { git: '2.54.0', gh: '2.93.0' },
+        scope: sampleScope(),
+        account: sampleAccountScope(),
+      }),
+    folders: { config: '~/config/gitflip', state: '~/state/gitflip' },
+  }
+  return { ...services, ...change }
+}
+
+export const samplePlan = (profile: Profile): Plan => ({
+  kind: 'apply',
+  cloneId: 'c1',
+  profileId: profile.id,
+  parts: 'author',
+  changes: [{ key: 'user.email', before: ['alex@work.example'], after: [profile.email] }],
+  from: { name: 'Alex Rivera', email: 'alex@work.example' },
+  to: { name: 'Alex Rivera', email: profile.email },
+  login: null,
+  account: null,
+})
+
+/** Author and account at once, from alex-home to the one of the profile. */
+export const jointPlan = (profile: Profile): Plan => {
+  const to = profile.github?.username ?? 'alex-work'
+  return {
+    ...samplePlan(profile),
+    parts: 'both',
+    changes: [
+      ...samplePlan(profile).changes,
+      { key: ACCOUNT_KEYS.username, before: ['alex-home'], after: [to] },
+    ],
+    login: to,
+    account: { from: 'alex-home', to, method: 'gcm', replaces: false, otherRemotes: [] },
+  }
+}
 
 export const sampleAccountScope = (change: Partial<AccountScope> = {}): AccountScope => ({
   push: sampleStatus().push,
