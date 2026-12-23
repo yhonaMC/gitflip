@@ -15,7 +15,7 @@ import {
   type Profile,
 } from '../core/profile.js'
 import type { Lang, Translate } from '../i18n/index.js'
-import { stepView } from './profile-views.js'
+import { stepView, wizardPages } from './profile-views.js'
 import { FAILED_CHECK, type Note, type Page, type View, type ViewData } from './view.js'
 
 /** What the interface needs from the rest of the program. */
@@ -85,15 +85,6 @@ const checkKey = (inspection: ViewData['inspection']) => {
     [account?.basis, credentialHelper],
     [gh.status, gh.savedUser],
   ])
-}
-
-/** Pages of the assistant in order. Known data is not asked again; the summary can change it. */
-export function wizardPages({ method, values }: Editing): ('account' | 'color' | Field)[] {
-  if (method === 'manual') return ['name', 'authorName', 'email', 'github', 'color']
-  const missing = (['authorName', 'email'] as const).filter((f) => !checkField(f, values[f], []).ok)
-  return method === 'account'
-    ? ['account', 'name', ...missing.filter((f) => f !== 'email'), 'email']
-    : ['name', ...missing, 'github']
 }
 
 /**

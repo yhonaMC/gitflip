@@ -2,15 +2,25 @@ import type { Committed, Prepared } from '../app/change.js'
 import type { Ident } from '../core/identity.js'
 import { ACCOUNT_KEYS, helperLogin } from '../core/auth.js'
 import type { Change, Plan } from '../core/plan.js'
-import { checkField, COLORS, FIELDS, profileState, type Profile } from '../core/profile.js'
+import {
+  checkField,
+  COLORS,
+  FIELDS,
+  profileState,
+  type Field,
+  type Profile,
+} from '../core/profile.js'
 import type { Translate } from '../i18n/index.js'
 import { doctorView } from './doctor.js'
-import { wizardPages, type Editing, type Services, type Step } from './session.js'
+import type { Editing, Services, Step } from './session.js'
 import {
   accessRow,
+  cancel,
   GAP,
   ghRow,
+  inner,
   item,
+  loading,
   person,
   pushLogin,
   pushRow,
@@ -33,17 +43,14 @@ export interface Context {
   writing: boolean
 }
 
-const inner = (title: string, blocks: Block[], actions: MenuItem[]): View => ({
-  title,
-  blocks,
-  actions,
-  keys: 'keys.inner',
-})
-const loading = (title: string, t: Translate): View => ({
-  ...inner(title, [statusMessage('info', t('loading.local'))], [item('back', t)]),
-  busy: true,
-})
-const cancel = (t: Translate): MenuItem => ({ id: 'back', label: t('action.cancel') })
+/** Pages of the assistant in order. Known data is not asked again; the summary can change it. */
+export function wizardPages({ method, values }: Editing): ('account' | 'color' | Field)[] {
+  if (method === 'manual') return ['name', 'authorName', 'email', 'github', 'color']
+  const missing = (['authorName', 'email'] as const).filter((f) => !checkField(f, values[f], []).ok)
+  return method === 'account'
+    ? ['account', 'name', ...missing.filter((f) => f !== 'email'), 'email']
+    : ['name', ...missing, 'github']
+}
 
 const profilesOf = (data: ViewData) => (data.library?.ok ? data.library.profiles : [])
 

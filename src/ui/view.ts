@@ -133,6 +133,18 @@ export const GAP: Block = { text: '' }
 // Block builders: one way to say each kind of thing on every screen.
 export const statusRow = (label: string, value?: string, note?: Note) => ({ label, value, note })
 export const statusMessage = (symbol: Symbol, text: string): Block => ({ symbol, text })
+export const inner = (title: string, blocks: Block[], actions: MenuItem[]): View => ({
+  title,
+  blocks,
+  actions,
+  keys: 'keys.inner',
+})
+export const cancel = (t: Translate): MenuItem => ({ id: 'back', label: t('action.cancel') })
+/** While something local is being read. */
+export const loading = (title: string, t: Translate): View => ({
+  ...inner(title, [statusMessage('info', t('loading.local'))], [item('back', t)]),
+  busy: true,
+})
 const emptyState = (title: string, text: string, actions: MenuItem[], keys: Key): View => ({
   title,
   blocks: [statusMessage('warning', text)],
