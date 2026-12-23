@@ -432,8 +432,11 @@ function parts({ options, profileId }: Step, data: ViewData, t: Translate): View
   )
   // With one half already in place, the other one completes the profile.
   const single = author.status !== 'same' && account.status !== 'same'
+  // The name of each option says what will really change.
+  const rest =
+    author.status === 'same' ? 'onlyAccount' : account.status === 'same' ? 'onlyAuthor' : 'both'
   const actions: MenuItem[] = [
-    ...(isReady(both) ? [{ id: 'part:both', label: t('parts.both') }] : []),
+    ...(isReady(both) ? [{ id: 'part:both', label: t(`parts.${rest}`) }] : []),
     ...(isReady(author) && (single || !isReady(both))
       ? [{ id: 'part:author', label: t('parts.author') }]
       : []),
@@ -465,8 +468,16 @@ function review(step: Step, { data }: Context, t: Translate): View {
   const target = profilesOf(data).find((p) => p.id === step.profileId)
   const half = target?.github && step.parts !== 'both' ? (step.parts ?? 'author') : null
   const name = target?.name ?? ''
-  const title = undo ? t('undo.title') : t(half ? `review.title.${half}` : 'review.title', { name })
   const { prepared } = step
+  // The other half may be in place already. The title only promises what will change.
+  const changes = !half && target?.github && prepared?.status === 'ready' ? prepared.plan : null
+  const only = !changes?.account
+    ? changes && 'author'
+    : personLines(changes, t).length
+      ? null
+      : 'account'
+  const part = half ?? only
+  const title = undo ? t('undo.title') : t(part ? `review.title.${part}` : 'review.title', { name })
   if (!prepared) return loading(title, t)
   const problem = obstacle(prepared, t)
   if (problem || prepared.status !== 'ready' || !data.inspection.ok) {

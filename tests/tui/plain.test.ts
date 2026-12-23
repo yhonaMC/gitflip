@@ -37,7 +37,7 @@ function session(
 test('numbered text menu goes through details, a failed check and exit', async () => {
   const s = session()
   await vi.waitFor(() => {
-    expect(s.text()).toContain('1. Switch profile')
+    expect(s.text()).toContain('1. Choose an existing profile')
     expect(s.text()).toContain('3. Check access of my')
   })
   for (const line of s.text().split('\n')) expect(line.length).toBeLessThanOrEqual(30)

@@ -27,7 +27,7 @@ describe('choosing what changes', () => {
       profiles: [profile],
       services: { changes: { ...base.changes, ...changes } },
     })
-    await app.sees('› Cambiar perfil')
+    await app.sees('› Elegir un perfil existente')
     await app.press('enter')
     await app.sees('› ● Trabajo')
     await app.press('enter')
@@ -43,6 +43,32 @@ describe('choosing what changes', () => {
     await app.sees('› Cancelar')
     expect(prepare).toHaveBeenCalledWith(work, 'account')
   })
+  test.each([
+    ['author', 'account', 'Cambiar cuenta de GitHub', 'El autor de los commits ya es'],
+    ['account', 'author', 'Cambiar autor de los commits', 'La cuenta de envío ya es alex-work'],
+  ] as const)(
+    'with the %s in place, the option names only what changes',
+    async (done, left, label, why) => {
+      const prepare = vi.fn(base.changes.prepare)
+      const app = await choose({
+        prepare,
+        options: async (p) => ({
+          ...(await base.changes.options(p)),
+          [done]: { status: 'same' },
+          [left]: { status: 'ready', plan: jointPlan(p) },
+        }),
+      })
+      await app.sees(`› ${label}`)
+      expect(app.frame()).toContain(why)
+      expect(app.frame()).not.toContain('Autor y cuenta')
+      expect(app.frame()).not.toContain('Solo')
+      await app.press('enter')
+      // The record still says the whole profile is in place.
+      await vi.waitFor(() => {
+        expect(prepare).toHaveBeenCalledWith(work, 'both')
+      })
+    },
+  )
   test('a profile without an account goes straight to its author', async () => {
     const prepare = vi.fn(base.changes.prepare)
     const app = await choose({ prepare }, { ...work, github: null })
@@ -106,6 +132,16 @@ describe('reviewing and applying', () => {
     expect(app.frame()).toContain('Git Credential Manager')
     expect(app.frame()).toMatch(/Sin cambios[\s\S]*Git global[\s\S]*GitHub CLI +alex-work/)
     expect(flat(app)).toContain('Solo cambia este proyecto')
+  })
+  test('the title promises only the half that changes', async () => {
+    const plan = jointPlan(work)
+    const half = (keep: (key: string) => boolean, account = plan.account) =>
+      review(undefined, { ...plan, account, changes: plan.changes.filter((c) => keep(c.key)) })
+    expect((await review()).frame()).toContain('Aplicar el perfil Trabajo')
+    const account = await half((key) => !key.startsWith('user.'))
+    expect(account.frame()).toContain('Aplicar solo la cuenta de Trabajo')
+    const author = await half((key) => key.startsWith('user.'), null)
+    expect(author.frame()).toContain('Aplicar solo el autor de Trabajo')
   })
   test('technical details name the settings, without commands', async () => {
     const plan = jointPlan(work)
