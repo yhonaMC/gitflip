@@ -58,7 +58,7 @@ describe.each(SHELLS)('%s', (shell) => {
     const checks = await service.check()
     expect(checks.filter((c) => c.level !== 'ok')).toEqual([])
     // The name of the person is not written in a file that is often shared.
-    if (process.platform !== 'win32') expect(once.toString()).not.toContain(box.home)
+    expect(once.toString()).not.toContain(box.home)
 
     expect(await service.uninstall(shell)).toEqual({
       ok: true,
@@ -72,6 +72,18 @@ describe.each(SHELLS)('%s', (shell) => {
     })
     expect(await service.uninstall('bash')).toEqual({ ok: false, error: 'NOT_INSTALLED' })
   })
+})
+
+test.each(['powershell', 'pwsh'] as const)('%s finds the script from a variable', async (shell) => {
+  const { box, plan } = setup()
+  const { lines } = await plan(shell, join(box.root, 'profile.ps1'))
+  const path =
+    process.platform === 'win32'
+      ? String.raw`"$env:APPDATA\GitFlip\shell\gitflip.ps1"`
+      : process.platform === 'darwin'
+        ? "($env:HOME + '/Library/Preferences/gitflip/shell/gitflip.ps1')"
+        : "($env:HOME + '/gitflip/shell/gitflip.ps1')"
+  expect(lines[1]).toBe(`if (Test-Path -LiteralPath ${path}) { . ${path} }`)
 })
 
 test('a file GitFlip created goes away only while it has nothing else', async () => {

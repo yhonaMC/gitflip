@@ -96,6 +96,12 @@ if [ -r "$HOME"'/.config/gitflip/shell/gitflip.bash' ]; then . "$HOME"'/.config/
 # <<< gitflip managed integration <<<
 ```
 
+En Linux y macOS, PowerShell parte de `$env:HOME`:
+
+```powershell
+if (Test-Path -LiteralPath ($env:HOME + '/.config/gitflip/shell/gitflip.ps1')) { . ($env:HOME + '/.config/gitflip/shell/gitflip.ps1') }
+```
+
 Se conservan la codificación, los fines de línea, los permisos y todo el resto del archivo. Instalar dos
 veces no duplica nada. Si el archivo cambia entre la revisión y la confirmación, no se escribe.
 

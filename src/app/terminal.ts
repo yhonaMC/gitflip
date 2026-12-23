@@ -102,16 +102,18 @@ export function createTerminal({ run, env, cwd, paths, store, program }: Termina
     const file = scriptOf(shell)
     const literal = quote[syntax]
     // Starting from a variable keeps the name of the person, and its accents, out of the file.
-    const from = (variable: string, base: string | undefined, name: string) => {
+    const from = (variable: 'APPDATA' | 'HOME') => {
+      const base = env[variable]
       if (!base || !file.startsWith(base + sep)) return null
       const rest = file.slice(base.length)
-      return syntax === 'ps1'
-        ? `"$env:${variable}${rest}"`
-        : `"$${name}"${literal(rest.replaceAll('\\', '/'))}`
+      if (syntax !== 'ps1') return `"$${variable}"${literal(rest.replaceAll('\\', '/'))}`
+      // On Windows the rest is always the same. Elsewhere the person chooses part of it.
+      return windows ? `"$env:${variable}${rest}"` : `($env:${variable} + ${literal(rest)})`
     }
     const path =
-      (windows ? from('APPDATA', env['APPDATA'], 'APPDATA') : null) ??
-      (syntax === 'ps1' ? null : from('HOME', env['HOME'], 'HOME')) ??
+      (windows ? from('APPDATA') : null) ??
+      // Windows PowerShell has no HOME unless another program sets it.
+      (windows && syntax === 'ps1' ? null : from('HOME')) ??
       literal(syntax === 'ps1' ? file : file.replaceAll('\\', '/'))
     if (syntax === 'ps1') return `if (Test-Path -LiteralPath ${path}) { . ${path} }`
     if (syntax === 'fish') return `test -r ${path}; and source ${path}`
