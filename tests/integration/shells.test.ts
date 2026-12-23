@@ -1,5 +1,4 @@
-import { spawn } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
@@ -9,7 +8,7 @@ import { createStore, storePaths } from '../../src/adapters/store.js'
 import { createTerminal } from '../../src/app/terminal.js'
 import { DEFAULT_PREFERENCES, type Preferences } from '../../src/core/indicator.js'
 import { sampleProfile } from '../fixtures.js'
-import { ok, sandbox, type Sandbox } from './sandbox.js'
+import { ok, sandbox, start, type Sandbox } from './sandbox.js'
 
 // The scripts inside real shells, each with a temporary home. A shell that is not installed is
 // skipped; GITFLIP_TEST_ZSH and the like name one that is not in PATH.
@@ -37,6 +36,12 @@ type Step =
 const posix = (path: string) =>
   slash(path).replace(/^([a-z]):/i, (_, drive: string) => '/' + drive.toLowerCase())
 const slash = (path: string) => path.replaceAll('\\', '/')
+
+/**
+ * Only the modules PowerShell brings. With a temporary home Windows PowerShell keeps no list of
+ * commands, so each session would read every module of the computer: over 20 s on a CI image.
+ */
+const OWN_MODULES = '$env:PSModulePath = "$PSHOME/Modules"'
 
 /** `lead`: how the prompt that was there before begins. */
 async function session(shell: Shell, box: Sandbox, cli = CLI, lead = '') {
@@ -89,6 +94,7 @@ async function session(shell: Shell, box: Sandbox, cli = CLI, lead = '') {
       const file = join(box.root, 'session.ps1')
       const show = `"@@" + (prompt)`
       const body = [
+        OWN_MODULES,
         `function prompt { "${lead.replace('\n', '`n')}[$(if ($?) { 'ok' } else { 'bad' }) $LASTEXITCODE]@@" }`,
         '[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)',
         '$global:LASTEXITCODE = 0',
@@ -123,15 +129,11 @@ async function session(shell: Shell, box: Sandbox, cli = CLI, lead = '') {
     }
     const path = Object.keys(box.env).find((k) => /^path$/i.test(k)) ?? 'PATH'
     const env = { ...box.env, ZDOTDIR: box.root, HISTFILE: '', COLUMNS: '100', TERM: 'xterm' }
-    const child = spawn(programOf(shell) ?? shell, args, {
+    const text = await start(programOf(shell) ?? shell, args, {
       cwd: box.root,
       env: { ...env, [path]: box.env[path] ?? '' },
-    })
-    let text = ''
-    for (const stream of [child.stdout, child.stderr])
-      stream.setEncoding('utf8').on('data', (d: string) => (text += d))
-    child.stdin.end(input)
-    await new Promise((resolve) => child.on('close', resolve))
+      input,
+    }).output
     // eslint-disable-next-line no-control-regex
     const clean = text.replace(/\x1b\][^\x07]*\x07|\x1b\[[0-9;?]*[a-zA-Z]|[\x01\x02]/g, '')
     const prompts = [...clean.matchAll(/([^\r\n]*?)\[((?:ok |bad )?\d+)\]@@/g)].map((m) => {
@@ -151,8 +153,7 @@ const prefer = (box: Sandbox, change: Partial<Preferences> = {}) =>
     installs: [{ shell: 'bash', file: join(box.root, 'none'), created: false }],
   })
 
-function projects() {
-  const box = sandbox()
+function projects(box = sandbox()) {
   const { config } = storePaths(box.env)
   mkdirSync(config, { recursive: true })
   const profiles = [
@@ -249,6 +250,16 @@ describe.each(SHELLS)('%s', (shell) => {
     expect(text).toMatch(known ? /"session": "installed"/ : /"session": "(installed|unknown)"/)
   })
 
+  it('loads from a home with spaces, accents and symbols', async () => {
+    const box = sandbox("José 中 $(x)’ `y'")
+    // Outside Windows and macOS the person can also choose what follows the home folder.
+    box.env['XDG_CONFIG_HOME'] = join(box.home, "ajustes ñ $(x)’ `y'")
+    const { work } = projects(box)
+    await prefer(box)
+    const { marks, text } = await (await session(shell, box))([{ cd: work }])
+    expect(marks, text).toEqual(['', 'Work ñ'])
+  })
+
   it('an engine receives the text in a variable, only inside projects', async () => {
     const { box, work } = projects()
     await prefer(box, { placement: 'variable' })
@@ -276,32 +287,25 @@ test.skipIf(!programOf('powershell'))(
   'one session: symbols and paths survive the pipe',
   async () => {
     const { box, work } = projects()
-    const { execFileSync } = await import('node:child_process')
     const show = (text: string) => `(${text}).ToCharArray() | ForEach-Object { [int]$_ }`
-    const run = (...lines: string[]) =>
-      execFileSync(
-        'powershell',
-        [
-          '-NoProfile',
-          '-NonInteractive',
-          '-ExecutionPolicy',
-          'Bypass',
-          '-Command',
-          lines.join('; '),
-        ],
-        { cwd: work, env: { ...box.env, TERM_PROGRAM: 'WarpTerminal' }, encoding: 'latin1' },
-      )
-        .trim()
-        .split(/\s+/)
-        .map((code) => String.fromCharCode(Number(code)))
-        .join('')
-    const drawn = run(
+    const run = async (...lines: string[]) => {
+      const command = [OWN_MODULES, ...lines].join('; ')
+      const args = ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command']
+      const { output } = start('powershell', [...args, command], {
+        cwd: work,
+        env: { ...box.env, TERM_PROGRAM: 'WarpTerminal' },
+        encoding: 'latin1',
+      })
+      const codes = (await output).trim().split(/\s+/)
+      return codes.map((code) => String.fromCharCode(Number(code))).join('')
+    }
+    const drawn = await run(
       `& ${quote.ps1(process.execPath)} ${quote.ps1(CLI)} shell init --shell powershell | Out-String | Invoke-Expression`,
       show('prompt'),
     )
     expect(drawn).toContain('● Work ñ')
     expect(drawn).toContain(' │ PS ')
-    expect(run(show(quote.ps1("C:\\José 中’s'")))).toBe("C:\\José 中’s'")
+    expect(await run(show(quote.ps1("C:\\José 中’s'")))).toBe("C:\\José 中’s'")
   },
 )
 
@@ -317,4 +321,32 @@ test.skipIf(!programOf('bash'))('a script that loads the file does not change', 
     { cwd: work, env: box.env, encoding: 'utf8' },
   )
   expect(out).toBe('[]\n')
+})
+
+test('a program and what it opened end with their test, and the folder is free', async () => {
+  const box = sandbox()
+  const pids = join(box.root, 'pids')
+  const wait = 'setInterval(() => {}, 1000)'
+  const parent = `const { pid } = require('child_process').spawn(process.execPath, ['-e', '${wait}'], { stdio: 'inherit' })
+    fs.writeFileSync('pids.new', process.pid + ' ' + pid); fs.renameSync('pids.new', 'pids'); ${wait}`
+  const { output, stop } = start(process.execPath, ['-e', parent], { cwd: box.root, env: box.env })
+  await expect.poll(() => existsSync(pids), { timeout: 10_000 }).toBe(true)
+  const alive = () =>
+    readFileSync(pids, 'utf8')
+      .split(' ')
+      .filter((pid) => {
+        try {
+          return process.kill(Number(pid), 0)
+        } catch {
+          return false
+        }
+      })
+  expect(alive()).toHaveLength(2)
+  await stop()
+  // Outside Windows a process stays listed until the system collects it.
+  await expect.poll(alive).toEqual([])
+  await expect(output).rejects.toThrow('Stopped')
+  // Windows refuses this while a program is working inside.
+  renameSync(box.root, box.root + '-free')
+  renameSync(box.root + '-free', box.root)
 })
