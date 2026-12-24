@@ -1,10 +1,9 @@
 # Preparación para la primera versión
 
-Estado al 2026-12-23, versión `0.2.0-beta.1` del paquete `gitflip`. Sin publicar todavía.
+Estado al 2026-12-23, versión `0.2.0-beta.1` del paquete `@yhonamc/gitflip`. Sin publicar todavía.
 
-**Conclusión: listo para publicarse como beta, con una duda abierta sobre el nombre.** No queda ningún fallo crítico
-conocido y CI pasa en los tres sistemas. npm puede rechazar `gitflip` porque existe `git-flip`: ver
-[el nombre](decisions.md#nombre).
+**Conclusión: listo para publicarse como beta.** No queda ningún fallo crítico conocido y CI pasa en los tres sistemas.
+npm rechazó el nombre `gitflip`; el paquete usa el [ámbito del titular](decisions.md#nombre).
 
 ## Funciones
 
@@ -77,17 +76,16 @@ instalación en la shell, 95 %.
 
 ## Riesgos
 
-| Riesgo                                                  | Qué lo reduce                                                                     |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Git, GCM o gh cambian su salida, como ya pasó con GCM 3 | Prueba con los programas reales y versiones impresas en CI                        |
-| npm rechaza `gitflip` por parecerse a `git-flip`        | Publicar con ámbito, como `@yhonamc/gitflip`, y cambiar el comando de instalación |
-| Nadie ha usado GitFlip a mano en Linux ni macOS         | CI con shells reales. La beta lo declara como limitación                          |
-| npm asigna `latest` a la primera versión de un paquete  | `npm install -g gitflip` también instalará la beta hasta que haya una estable     |
+| Riesgo                                                  | Qué lo reduce                                                                          |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Git, GCM o gh cambian su salida, como ya pasó con GCM 3 | Prueba con los programas reales y versiones impresas en CI                             |
+| Nadie ha usado GitFlip a mano en Linux ni macOS         | CI con shells reales. La beta lo declara como limitación                               |
+| npm asigna `latest` a la primera versión de un paquete  | `npm install -g @yhonamc/gitflip` también instalará la beta hasta que haya una estable |
 
 ## Lista de lanzamiento
 
 - [x] Fases 4 y 4.5 integradas en `main`, con CI correcta en los tres sistemas
-- [x] Paquete `gitflip` 0.2.0-beta.1, sin `private: true`
+- [x] Paquete `@yhonamc/gitflip` 0.2.0-beta.1, sin `private: true`
 - [x] Documentos de comunidad, `CHANGELOG` y [notas de versión](releases/v0.2.0-beta.1.md)
 - [x] Validación y simulación de la publicación
 - [ ] Pull request de la beta integrado en `main`

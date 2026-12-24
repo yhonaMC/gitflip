@@ -1,5 +1,5 @@
 {
-  "name": "gitflip",
+  "name": "@yhonamc/gitflip",
   "version": "0.2.0-beta.1",
   "description": "Manage multiple Git and GitHub identities, switch accounts per repository and see your active profile directly in your terminal.",
   "keywords": [
@@ -33,6 +33,9 @@
     "README.es.md",
     "LICENSE"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=24"
   },

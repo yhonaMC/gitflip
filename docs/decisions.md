@@ -15,12 +15,11 @@
 ## Nombre
 
 - `gitid` está ocupado en npm por otra herramienta de identidades SSH.
-- Desde la fase 2 el nombre visible y el comando son GitFlip y `gitflip`. Desde la fase 5.1 el paquete también se llama
-  `gitflip`: el 2026-12-23 `npm view gitflip` devolvía E404.
-- **Riesgo del nombre.** Existe `git-flip` (0.3.2, sin relación). npm rechaza un paquete nuevo cuyo nombre solo se
-  diferencia de otro en la puntuación ([regla](https://blog.npmjs.org/post/168978377570/new-package-moniker-rules.html)),
-  y `npm publish --dry-run` no lo comprueba. Si lo rechaza, la salida es un nombre con ámbito, como `@yhonamc/gitflip`,
-  que conserva el comando `gitflip`. No hay conflicto de comandos: el otro instala `git-flip` y `gf`.
+- Desde la fase 2 el nombre visible y el comando son GitFlip y `gitflip`.
+- **El paquete es `@yhonamc/gitflip`.** npm rechazó `gitflip` con E403 por parecerse a `git-flip` (0.3.2, sin relación):
+  no acepta un nombre nuevo que solo se diferencia en la puntuación, y `npm publish --dry-run` no lo comprueba. El
+  ámbito es el de la cuenta de npm del titular. `publishConfig.access` es `public` porque un paquete con ámbito es
+  privado si no se indica. No hay conflicto de comandos: el otro instala `git-flip` y `gf`.
 
 ## Lectura
 

@@ -57,7 +57,7 @@ active account: three answers in three places. GitFlip shows them together and c
 ## Installation
 
 ```sh
-npm install -g gitflip@beta
+npm install -g @yhonamc/gitflip@beta
 ```
 
 This command will work once the first beta is published on npm. Until then, or to try the latest code, run it from a
@@ -72,7 +72,7 @@ node dist/cli.js
 ```
 
 To uninstall, first run `gitflip shell uninstall` if you turned on the terminal integration, and then
-`npm uninstall -g gitflip`.
+`npm uninstall -g @yhonamc/gitflip`.
 
 ## Quick start
 

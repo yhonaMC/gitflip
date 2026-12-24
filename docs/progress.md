@@ -6,7 +6,7 @@
 
 ## Primeras tareas pendientes
 
-- Publicar la beta. Antes, leer el [riesgo del nombre](decisions.md#nombre).
+- Publicar la beta.
 - Usar GitFlip a mano en Linux o macOS.
 
 ## Checklist
@@ -90,7 +90,7 @@
 ### Después
 
 - [x] Licencia MIT y repositorio público
-- [x] Fase 5.1: paquete `gitflip` 0.2.0-beta.1, README, documentos de comunidad y notas de versión
+- [x] Fase 5.1: paquete `@yhonamc/gitflip` 0.2.0-beta.1, README, documentos de comunidad y notas de versión
 - [ ] Publicar la beta en npm. Lo hace el titular
 - [ ] Identidad visual y pruebas con personas
 

@@ -58,7 +58,7 @@ estás.
 ## Instalación
 
 ```sh
-npm install -g gitflip@beta
+npm install -g @yhonamc/gitflip@beta
 ```
 
 Este comando funcionará cuando la primera beta esté publicada en npm. Hasta entonces, o para probar el código más
@@ -73,7 +73,7 @@ node dist/cli.js
 ```
 
 Para desinstalarlo, ejecuta antes `gitflip shell uninstall` si activaste la integración con la terminal, y después
-`npm uninstall -g gitflip`.
+`npm uninstall -g @yhonamc/gitflip`.
 
 ## Primeros pasos
 
