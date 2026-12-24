@@ -1,90 +1,85 @@
-# GitFlip
+<p align="center">
+  <a href="https://www.npmjs.com/package/@yhonamc/gitflip">
+    <img alt="GitFlip. Multiple GitHub accounts. One terminal. A split-flap board shows the profile and the account each repository uses." src="https://raw.githubusercontent.com/yhonaMC/gitflip/main/.github/assets/banner.svg" width="100%">
+  </a>
+</p>
 
-**Multiple GitHub accounts. One terminal.**
+<p align="center">
+  <a href="https://www.npmjs.com/package/@yhonamc/gitflip"><img alt="npm beta" src="https://img.shields.io/npm/v/@yhonamc/gitflip/beta?style=for-the-badge&labelColor=0C0D10&color=FFC72C&label=npm"></a>
+  <a href="https://github.com/yhonaMC/gitflip/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/yhonaMC/gitflip/ci.yml?branch=main&style=for-the-badge&labelColor=0C0D10&label=CI"></a>
+  <a href="https://nodejs.org"><img alt="Node.js" src="https://img.shields.io/node/v/@yhonamc/gitflip/beta?style=for-the-badge&labelColor=0C0D10&color=FFC72C&label=node"></a>
+  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/npm/l/@yhonamc/gitflip?style=for-the-badge&labelColor=0C0D10&color=FFC72C"></a>
+</p>
 
-[Español](README.es.md)
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#in-your-terminal">Your prompt</a> ·
+  <a href="#compatibility">Compatibility</a> ·
+  <a href="#security-and-privacy">Security</a> ·
+  <a href="README.es.md">Español</a>
+</p>
 
-GitFlip is an open source command line tool to manage several Git and GitHub identities. It shows which one each
-project will use, switches it per repository and can keep it visible in your prompt.
+<h1 align="center">GitFlip</h1>
 
-> **Beta.** Commands and formats can still change. Read the [known limitations](#known-limitations) and
-> [tell us](https://github.com/yhonaMC/gitflip/issues) what fails.
-
-```text
-  GitFlip  v0.2.0-beta.1
-  demo-shop  /  main
-
-  Profile       ● Personal  in use
-
-  Next commit   Alex Rivera <alex@home.example>
-  Push account  alex-home  from the credential manager
-  GitHub CLI    alex-work  not checked
-  Access        not checked
-
-  › Switch profile
-    Manage profiles
-    Check access of my accounts  uses the network
-    See details
-    Diagnose project
-    Undo last change
-    Settings
-    Exit
-```
-
-## The problem
-
-With a personal and a work account on one computer, it is easy to commit with the wrong email or to push with the
-account that has no access. Git decides the author, a credential manager decides who pushes, and `gh` has its own
-active account: three answers in three places. GitFlip shows them together and changes only the project you are in.
-
-## Features
-
-- See the author of the next commit, the account that will push and the active account of `gh`.
-- Save identities as profiles and apply one to a repository, with a review before writing.
-- Check which of your accounts can write to the repository.
-- Diagnose problems and go to each solution.
-- Undo the last change of a project.
-- Show the active profile in your prompt, if you want.
-- Interactive menu, numbered text and JSON, in English and Spanish.
-
-## Requirements
-
-- [Node.js](https://nodejs.org) 24 or later.
-- Git.
-- To switch the account that pushes: Git Credential Manager or [GitHub CLI](https://cli.github.com) (`gh`) 2.40 or
-  later, already signed in to that account. To switch only the author, neither is needed.
-
-## Installation
+<p align="center">
+  <strong>Stop committing with the wrong email and pushing with the wrong account.</strong><br>
+  GitFlip shows which Git and GitHub identity each repository will use,<br>
+  switches it in seconds and keeps it visible in your prompt.
+</p>
 
 ```sh
 npm install -g @yhonamc/gitflip@beta
 ```
 
-This command will work once the first beta is published on npm. Until then, or to try the latest code, run it from a
-clone:
+<p align="center">
+  <img alt="Home screen of GitFlip in the project demo-shop: profile Personal, author of the next commit, push account and account of gh, with a menu to switch profile, check access and diagnose." src="https://raw.githubusercontent.com/yhonaMC/gitflip/main/.github/assets/home.en.svg" width="735">
+</p>
 
-```sh
-git clone https://github.com/yhonaMC/gitflip.git
-cd gitflip
-npm ci
-npm run build
-node dist/cli.js
-```
+> [!NOTE]
+> GitFlip is in **beta**. Commands and formats can still change. Read the [known limitations](#known-limitations) and
+> [tell us](https://github.com/yhonaMC/gitflip/issues) what fails.
 
-To uninstall, first run `gitflip shell uninstall` if you turned on the terminal integration, and then
-`npm uninstall -g @yhonamc/gitflip`.
+## The problem
+
+Git decides who signs the commit. A credential manager decides who pushes. `gh` has its own active account. With a
+personal and a work account on one computer, those are **three answers in three places**.
+
+GitFlip puts them on one screen and changes only the repository you are in.
+
+## Features
+
+| Feature                   | What you get                                                                            |
+| ------------------------- | --------------------------------------------------------------------------------------- |
+| **See who you are**       | Author of the next commit, account that will push and active account of `gh`, together. |
+| **Flip per repository**   | Save identities as profiles and apply one. Your other projects do not change.           |
+| **Review before writing** | Every change is shown first, and nothing is written until you confirm.                  |
+| **Check real access**     | Ask GitHub which of your accounts can write to the repository.                          |
+| **Diagnose**              | `gitflip doctor` finds the problem and takes you to the solution.                       |
+| **Undo**                  | Restore author and account in one step.                                                 |
+| **Always visible**        | Your active profile in PowerShell, Bash, Zsh or Fish. Optional.                         |
+| **Private**               | No telemetry, no server, and tokens are never saved.                                    |
 
 ## Quick start
 
+You need [Node.js](https://nodejs.org) 24 or later and Git.
+
 ```sh
+npm install -g @yhonamc/gitflip@beta
+
 cd demo-shop          # any Git project
 gitflip add           # create a profile, for example Personal
 gitflip use personal  # review the change and apply it to this project
 gitflip status        # see the result
 ```
 
-Or run `gitflip` and choose from the menu: everything is there. The other commands are shortcuts, and those that
-write ask for confirmation in an interactive terminal.
+Or just run `gitflip`: everything is in the menu.
+
+To switch the account that pushes you also need Git Credential Manager or [GitHub CLI](https://cli.github.com) (`gh`)
+2.40 or later, already signed in to that account. To switch only the author, neither is needed.
+
+<details>
+<summary><strong>All the commands</strong></summary>
 
 | Command                  | What it does                                                                                                          |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
@@ -106,6 +101,32 @@ write ask for confirmation in an interactive terminal.
 Keys: ↑ ↓ move, Enter chooses, Esc goes back, `?` explains the terms, Ctrl+C exits. `NO_COLOR` is
 respected. It opens on a separate screen and leaves a short summary when you exit. `TERM=dumb`, `INK_SCREEN_READER=true` and windows under 36 columns use the numbered text.
 
+</details>
+
+<details>
+<summary><strong>Run it from a clone</strong></summary>
+
+```sh
+git clone https://github.com/yhonaMC/gitflip.git
+cd gitflip
+npm ci
+npm run build
+node dist/cli.js
+```
+
+</details>
+
+<details>
+<summary><strong>Uninstall</strong></summary>
+
+If you turned on the terminal integration, remove it first with `gitflip shell uninstall`. Then:
+
+```sh
+npm uninstall -g @yhonamc/gitflip
+```
+
+</details>
+
 ## Manage profiles
 
 A **profile** is yours: name, author, email, color and, if you like, a GitHub account as a reference. An
@@ -119,26 +140,15 @@ them in `gitflip profiles`. Deleting a profile does not change the projects wher
 
 `gitflip use` shows exactly what changes and what does not before writing:
 
-```text
-  Apply the profile Personal
+<p align="center">
+  <img alt="Review screen of the profile Personal: the email changes from alex@work.example to alex@home.example and the push account from alex-work to alex-home. Global Git and GitHub CLI do not change." src="https://raw.githubusercontent.com/yhonaMC/gitflip/main/.github/assets/apply.en.svg" width="735">
+</p>
 
-  Project         demo-shop
-  Profile         ● Personal
-  Email           alex@work.example → alex@home.example
-  Push account    alex-work → alex-home
-  Authentication  Git Credential Manager
+It writes only in the local settings of the project. Global settings, the active account of `gh`, saved credentials,
+remotes, keys and previous commits stay as they are.
 
-  Unchanged
-  Global Git      the same in your other projects
-  GitHub CLI      alex-work  not checked
-
-  • Only this project changes: its future commits and the account it uses to
-    push and download from github.com over HTTPS.
-
-  › Cancel
-    Apply changes
-    See technical details
-```
+<details>
+<summary><strong>What it writes, and when it refuses</strong></summary>
 
 When the profile has an account you choose what to change: author and account, only the author, or only the
 account.
@@ -161,23 +171,17 @@ It does not write the author, and says why, when the project has several worktre
 repeated values, an author from an included file, `author.name` or `author.email`, environment variables
 that set the author, or is a bare repository.
 
-## Diagnose
+</details>
 
-`gitflip doctor` reviews the project and offers the solution to each problem. It does not use the network.
+## Check access and diagnose
 
-"Check access of my accounts", in the menu, does ask GitHub about every account you have in `gh`:
+"Check access of my accounts", in the menu, asks GitHub about every account you have in `gh`:
 
-```text
-Access to demo/demo-shop
+<p align="center">
+  <img alt="Access to demo/demo-shop: alex-home has write access, the access of alex-work is not confirmed and the session of alex-old expired." src="https://raw.githubusercontent.com/yhonaMC/gitflip/main/.github/assets/access.en.svg" width="735">
+</p>
 
-✓ alex-home  Write access
-• alex-work  Access not confirmed  active in gh
-× alex-old   Session expired
-
-✓ Recommended candidate: alex-home. It is the only one with confirmed write
-  access.
-! main has rules: you may need a pull request to push to it.
-```
+`gitflip doctor` reviews the project without the network and offers the solution to each problem.
 
 ## Undo a change
 
@@ -188,12 +192,11 @@ If a change is interrupted halfway, GitFlip detects it the next time and offers 
 
 ## In your terminal
 
-Optional: the prompt can always show the identity of each project, and update when you change folder, profile
-or settings.
+Change folder and the prompt tells you who you are. Optional, local and reversible.
 
-```text
-● Personal · alex-home │ PS C:\projects\demo-shop>
-```
+<p align="center">
+  <img alt="Three PowerShell prompts: Personal and alex-home in demo-shop, Work and alex-work in api-core, and Personal again in dotfiles." src="https://raw.githubusercontent.com/yhonaMC/gitflip/main/.github/assets/prompt.en.svg" width="735">
+</p>
 
 Turn it on in **Settings → Terminal integration**, or with `gitflip shell install`. Before writing it shows the
 file and the exact three lines. It works in PowerShell 5.1 and 7 and in Git Bash; Zsh and Fish are experimental.
@@ -219,6 +222,14 @@ To remove it, `gitflip shell uninstall`, which keeps your style and profiles, or
 | Switching the account with SSH, GitHub Enterprise | Not supported. The author can still be switched             |
 
 ## Security and privacy
+
+- **No telemetry, account or server.** Your data stays on your computer.
+- **Tokens are never saved, shown or passed as arguments.**
+- **The network is used only when you ask**, to check access or look up your addresses.
+- **Nothing is written without confirmation.**
+
+<details>
+<summary><strong>Every detail: what is stored, where, and how credentials are handled</strong></summary>
 
 - No telemetry, account or server. Data is kept only on your computer:
 
@@ -252,6 +263,8 @@ To remove it, `gitflip shell uninstall`, which keeps your style and profiles, or
 - Credentials embedded in remote addresses are hidden and reported.
 - The JSON includes the author name and email, which are personal data.
 
+</details>
+
 To report a vulnerability, read [SECURITY.md](SECURITY.md).
 
 ## Known limitations
@@ -270,6 +283,11 @@ To report a vulnerability, read [SECURITY.md](SECURITY.md).
 
 ## JSON
 
+`status`, `doctor` and `prompt` have a `--json` option for scripts.
+
+<details>
+<summary><strong>Format and exit codes</strong></summary>
+
 ```sh
 gitflip status --json
 ```
@@ -286,11 +304,13 @@ the solution, or `null`. It holds no names, emails or accounts. It exits 1 when 
 Exit codes: 0 done (also with partial information), 1 failure, 2 usage, 3 not a Git project,
 4 conflict while writing, 130 interrupted.
 
+</details>
+
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md). Changes are listed in
-[CHANGELOG.md](CHANGELOG.md).
+Reports about real setups are as useful as code. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[code of conduct](CODE_OF_CONDUCT.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) © Yhonaiker Moncada
