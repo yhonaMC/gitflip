@@ -1,91 +1,85 @@
-# GitFlip
+<p align="center">
+  <a href="https://www.npmjs.com/package/@yhonamc/gitflip">
+    <img alt="GitFlip. Multiple GitHub accounts. One terminal. Un panel de solapas muestra el perfil y la cuenta que usa cada repositorio." src="https://raw.githubusercontent.com/yhonaMC/gitflip/main/.github/assets/banner.svg" width="100%">
+  </a>
+</p>
 
-**Multiple GitHub accounts. One terminal.**
+<p align="center">
+  <a href="https://www.npmjs.com/package/@yhonamc/gitflip"><img alt="npm beta" src="https://img.shields.io/npm/v/@yhonamc/gitflip/beta?style=for-the-badge&labelColor=0C0D10&color=FFC72C&label=npm"></a>
+  <a href="https://github.com/yhonaMC/gitflip/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/yhonaMC/gitflip/ci.yml?branch=main&style=for-the-badge&labelColor=0C0D10&label=CI"></a>
+  <a href="https://nodejs.org"><img alt="Node.js" src="https://img.shields.io/node/v/@yhonamc/gitflip/beta?style=for-the-badge&labelColor=0C0D10&color=FFC72C&label=node"></a>
+  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/npm/l/@yhonamc/gitflip?style=for-the-badge&labelColor=0C0D10&color=FFC72C"></a>
+</p>
 
-[English](README.md)
+<p align="center">
+  <a href="#primeros-pasos">Primeros pasos</a> ·
+  <a href="#características">Características</a> ·
+  <a href="#en-tu-terminal">Tu prompt</a> ·
+  <a href="#compatibilidad">Compatibilidad</a> ·
+  <a href="#seguridad-y-privacidad">Seguridad</a> ·
+  <a href="README.md">English</a>
+</p>
 
-GitFlip es una herramienta de línea de comandos open source para administrar varias identidades de Git y GitHub.
-Muestra cuál usará cada proyecto, la cambia por repositorio y puede mantenerla visible en tu prompt.
+<h1 align="center">GitFlip</h1>
 
-> **Beta.** Los comandos y formatos aún pueden cambiar. Lee las [limitaciones conocidas](#limitaciones-conocidas) y
-> [cuéntanos](https://github.com/yhonaMC/gitflip/issues) qué falla.
-
-```text
-  GitFlip  v0.2.0-beta.1
-  demo-shop  /  main
-
-  Perfil           ● Personal  en uso
-
-  Próximo commit   Alex Rivera <alex@home.example>
-  Cuenta de envío  alex-home  según el gestor de credenciales
-  GitHub CLI       alex-work  sin comprobar
-  Acceso           sin comprobar
-
-  › Cambiar perfil
-    Administrar perfiles
-    Comprobar acceso de mis cuentas  usa la red
-    Ver detalles
-    Diagnosticar proyecto
-    Deshacer último cambio
-    Ajustes
-    Salir
-```
-
-## El problema
-
-Con una cuenta personal y otra de trabajo en el mismo equipo es fácil hacer un commit con el correo equivocado o enviar
-con la cuenta que no tiene acceso. Git decide el autor, un gestor de credenciales decide quién envía y `gh` tiene su
-propia cuenta activa: tres respuestas en tres sitios. GitFlip las muestra juntas y cambia solo el proyecto en el que
-estás.
-
-## Características
-
-- Ver el autor del próximo commit, la cuenta que enviará y la cuenta activa de `gh`.
-- Guardar identidades como perfiles y aplicar una a un repositorio, con revisión antes de escribir.
-- Comprobar cuáles de tus cuentas pueden escribir en el repositorio.
-- Diagnosticar problemas e ir a cada solución.
-- Deshacer el último cambio de un proyecto.
-- Mostrar el perfil activo en el prompt, si quieres.
-- Menú interactivo, texto numerado y JSON, en español e inglés.
-
-## Requisitos
-
-- [Node.js](https://nodejs.org) 24 o posterior.
-- Git.
-- Para cambiar la cuenta que envía: Git Credential Manager o [GitHub CLI](https://cli.github.com) (`gh`) 2.40 o
-  posterior, con la sesión de esa cuenta ya iniciada. Para cambiar solo el autor no hace falta ninguno.
-
-## Instalación
+<p align="center">
+  <strong>Deja de hacer commits con el correo equivocado y de enviar con la cuenta equivocada.</strong><br>
+  GitFlip muestra qué identidad de Git y GitHub usará cada repositorio,<br>
+  la cambia en segundos y la mantiene visible en tu prompt.
+</p>
 
 ```sh
 npm install -g @yhonamc/gitflip@beta
 ```
 
-Este comando funcionará cuando la primera beta esté publicada en npm. Hasta entonces, o para probar el código más
-reciente, ejecútalo desde un clon:
+<p align="center">
+  <img alt="Inicio de GitFlip en el proyecto demo-shop: perfil Personal, autor del próximo commit, cuenta de envío y cuenta de gh, con un menú para cambiar de perfil, comprobar el acceso y diagnosticar." src="https://raw.githubusercontent.com/yhonaMC/gitflip/main/.github/assets/home.es.svg" width="735">
+</p>
 
-```sh
-git clone https://github.com/yhonaMC/gitflip.git
-cd gitflip
-npm ci
-npm run build
-node dist/cli.js
-```
+> [!NOTE]
+> GitFlip está en **beta**. Los comandos y formatos aún pueden cambiar. Lee las
+> [limitaciones conocidas](#limitaciones-conocidas) y [cuéntanos](https://github.com/yhonaMC/gitflip/issues) qué falla.
 
-Para desinstalarlo, ejecuta antes `gitflip shell uninstall` si activaste la integración con la terminal, y después
-`npm uninstall -g @yhonamc/gitflip`.
+## El problema
+
+Git decide quién firma el commit. Un gestor de credenciales decide quién envía. `gh` tiene su propia cuenta activa. Con
+una cuenta personal y otra de trabajo en el mismo equipo, son **tres respuestas en tres sitios**.
+
+GitFlip las pone en una sola pantalla y cambia solo el repositorio en el que estás.
+
+## Características
+
+| Característica               | Qué consigues                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------ |
+| **Mira quién eres**          | Autor del próximo commit, cuenta que enviará y cuenta activa de `gh`, juntos.  |
+| **Cambia por repositorio**   | Guarda identidades como perfiles y aplica una. Tus demás proyectos no cambian. |
+| **Revisa antes de escribir** | Cada cambio se muestra primero, y no se escribe nada hasta que confirmas.      |
+| **Comprueba el acceso**      | Pregunta a GitHub cuáles de tus cuentas pueden escribir en el repositorio.     |
+| **Diagnostica**              | `gitflip doctor` encuentra el problema y te lleva a la solución.               |
+| **Deshaz**                   | Recupera autor y cuenta en un paso.                                            |
+| **Siempre a la vista**       | Tu perfil activo en PowerShell, Bash, Zsh o Fish. Opcional.                    |
+| **Privado**                  | Sin telemetría ni servidor, y los tokens nunca se guardan.                     |
 
 ## Primeros pasos
 
+Necesitas [Node.js](https://nodejs.org) 24 o posterior y Git.
+
 ```sh
+npm install -g @yhonamc/gitflip@beta
+
 cd demo-shop          # cualquier proyecto Git
 gitflip add           # crea un perfil, por ejemplo Personal
 gitflip use personal  # revisa el cambio y aplícalo a este proyecto
 gitflip status        # mira el resultado
 ```
 
-O ejecuta `gitflip` y elige en el menú: todo está ahí. Los demás comandos son atajos, y los que escriben piden
-confirmación en una terminal interactiva.
+O ejecuta solo `gitflip`: todo está en el menú.
+
+Para cambiar la cuenta que envía necesitas además Git Credential Manager o [GitHub CLI](https://cli.github.com) (`gh`)
+2.40 o posterior, con la sesión de esa cuenta ya iniciada. Para cambiar solo el autor no hace falta ninguno.
+
+<details>
+<summary><strong>Todos los comandos</strong></summary>
 
 | Comando                  | Qué hace                                                                                                                   |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
@@ -106,6 +100,32 @@ confirmación en una terminal interactiva.
 Teclas: ↑ ↓ mueven, Enter elige, Esc vuelve, Tab usa la sugerencia en un campo, `?` explica los términos, Ctrl+C sale. Se respeta
 `NO_COLOR`. Se abre en una pantalla aparte y deja un resumen breve al salir. Con `TERM=dumb`, `INK_SCREEN_READER=true` o menos de 36 columnas se usa el texto numerado.
 
+</details>
+
+<details>
+<summary><strong>Ejecutarlo desde un clon</strong></summary>
+
+```sh
+git clone https://github.com/yhonaMC/gitflip.git
+cd gitflip
+npm ci
+npm run build
+node dist/cli.js
+```
+
+</details>
+
+<details>
+<summary><strong>Desinstalar</strong></summary>
+
+Si activaste la integración con la terminal, quítala antes con `gitflip shell uninstall`. Después:
+
+```sh
+npm uninstall -g @yhonamc/gitflip
+```
+
+</details>
+
 ## Administrar perfiles
 
 Un **perfil** es tuyo: nombre, autor, correo, color y, si quieres, una cuenta de GitHub como referencia.
@@ -119,26 +139,15 @@ Crea uno con `gitflip add`: desde una cuenta de `gh`, desde la identidad del pro
 
 `gitflip use` muestra exactamente qué cambia y qué no antes de escribir:
 
-```text
-  Aplicar el perfil Personal
+<p align="center">
+  <img alt="Revisión del perfil Personal: el correo cambia de alex@work.example a alex@home.example y la cuenta de envío de alex-work a alex-home. Git global y GitHub CLI no cambian." src="https://raw.githubusercontent.com/yhonaMC/gitflip/main/.github/assets/apply.es.svg" width="735">
+</p>
 
-  Proyecto         demo-shop
-  Perfil           ● Personal
-  Correo           alex@work.example → alex@home.example
-  Cuenta de envío  alex-work → alex-home
-  Autenticación    Git Credential Manager
+Solo escribe en la configuración local del proyecto. La configuración global, la cuenta activa de `gh`, las credenciales
+guardadas, los remotos, las claves y los commits anteriores se quedan como están.
 
-  Sin cambios
-  Git global       igual en tus demás proyectos
-  GitHub CLI       alex-work  sin comprobar
-
-  • Solo cambia este proyecto: sus próximos commits y la cuenta con que envía
-    y descarga de github.com por HTTPS.
-
-  › Cancelar
-    Aplicar cambios
-    Ver detalles técnicos
-```
+<details>
+<summary><strong>Qué escribe y cuándo se niega</strong></summary>
 
 Si el perfil tiene cuenta, eliges qué cambiar: autor y cuenta, solo el autor o solo la cuenta.
 
@@ -160,22 +169,17 @@ No escribe el autor, y explica el motivo, cuando el proyecto tiene varios worktr
 valores repetidos, un autor que viene de un archivo incluido, `author.name` o `author.email`, variables
 de entorno que fijan el autor, o es un repositorio bare.
 
-## Diagnóstico
+</details>
 
-`gitflip doctor` revisa el proyecto y ofrece la solución a cada problema. No usa la red.
+## Comprobar el acceso y diagnosticar
 
-«Comprobar acceso de mis cuentas», en el menú, sí pregunta a GitHub por cada cuenta que tengas en `gh`:
+«Comprobar acceso de mis cuentas», en el menú, pregunta a GitHub por cada cuenta que tengas en `gh`:
 
-```text
-Acceso a demo/demo-shop
+<p align="center">
+  <img alt="Acceso a demo/demo-shop: alex-home puede escribir, el acceso de alex-work no está confirmado y la sesión de alex-old caducó." src="https://raw.githubusercontent.com/yhonaMC/gitflip/main/.github/assets/access.es.svg" width="735">
+</p>
 
-✓ alex-home  Escritura disponible
-• alex-work  Sin acceso confirmado  activa en gh
-× alex-old   Sesión caducada
-
-✓ Candidata recomendada: alex-home. Es la única con escritura confirmada.
-! main tiene reglas: quizá necesites un pull request para enviar ahí.
-```
+`gitflip doctor` revisa el proyecto sin usar la red y ofrece la solución a cada problema.
 
 ## Deshacer un cambio
 
@@ -186,12 +190,11 @@ Si un cambio se interrumpe a medias, GitFlip lo detecta la próxima vez y ofrece
 
 ## En tu terminal
 
-Opcional: el prompt puede mostrar siempre la identidad de cada proyecto, y actualizarse al cambiar de carpeta,
-de perfil o de configuración.
+Cambia de carpeta y el prompt te dice quién eres. Opcional, local y reversible.
 
-```text
-● Personal · alex-home │ PS C:\proyectos\demo-shop>
-```
+<p align="center">
+  <img alt="Tres prompts de PowerShell: Personal y alex-home en demo-shop, Trabajo y alex-work en api-core, y otra vez Personal en dotfiles." src="https://raw.githubusercontent.com/yhonaMC/gitflip/main/.github/assets/prompt.es.svg" width="735">
+</p>
 
 Actívala en **Ajustes → Integración con la terminal**, o con `gitflip shell install`. Antes de escribir
 muestra el archivo y las tres líneas exactas. Funciona en PowerShell 5.1 y 7 y en Git Bash; Zsh y Fish son
@@ -217,6 +220,14 @@ Para quitarla, `gitflip shell uninstall`, que conserva tu estilo y tus perfiles,
 | Cambiar la cuenta con SSH o GitHub Enterprise | No admitido. El autor sí se puede cambiar                      |
 
 ## Seguridad y privacidad
+
+- **Sin telemetría, cuenta ni servidor.** Tus datos se quedan en tu equipo.
+- **Los tokens nunca se guardan, se muestran ni se pasan como argumentos.**
+- **La red se usa solo cuando lo pides**, para comprobar el acceso o buscar tus correos.
+- **No se escribe nada sin confirmación.**
+
+<details>
+<summary><strong>Todos los detalles: qué se guarda, dónde y cómo se tratan las credenciales</strong></summary>
 
 - Sin telemetría, cuenta ni servidor. Los datos se guardan solo en tu equipo:
 
@@ -251,6 +262,8 @@ Para quitarla, `gitflip shell uninstall`, que conserva tu estilo y tus perfiles,
 - Las credenciales incluidas en direcciones se ocultan y se avisa.
 - El JSON incluye el nombre y el correo del autor, que son datos personales.
 
+</details>
+
 Para avisar de una vulnerabilidad, lee [SECURITY.md](SECURITY.md) (en inglés).
 
 ## Limitaciones conocidas
@@ -267,13 +280,16 @@ Para avisar de una vulnerabilidad, lee [SECURITY.md](SECURITY.md) (en inglés).
 - Un usuario preferido es una preferencia, no una prueba de acceso. GitFlip nunca prueba un envío.
 - El autor mostrado es el de un commit normal. `--author`, amend y rebase pueden cambiarlo.
 
-El formato JSON y los códigos de salida están en el [README en inglés](README.md#json).
+## JSON
+
+`status`, `doctor` y `prompt` admiten `--json` para usarlos en scripts. El formato y los códigos de salida están en el
+[README en inglés](README.md#json).
 
 ## Contribuir
 
-Lee [CONTRIBUTING.md](CONTRIBUTING.md) y el [código de conducta](CODE_OF_CONDUCT.md), ambos en inglés. Los cambios están
-en [CHANGELOG.md](CHANGELOG.md).
+Contar cómo funciona en tu equipo ayuda tanto como el código. Lee [CONTRIBUTING.md](CONTRIBUTING.md) y el
+[código de conducta](CODE_OF_CONDUCT.md), ambos en inglés. Los cambios están en [CHANGELOG.md](CHANGELOG.md).
 
 ## Licencia
 
-[MIT](LICENSE)
+[MIT](LICENSE) © Yhonaiker Moncada
