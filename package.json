@@ -1,16 +1,18 @@
 {
-  "name": "gitflip-provisional",
-  "version": "0.2.0-dev.0",
-  "private": true,
-  "description": "See and switch the identity Git uses in each project, from the terminal.",
+  "name": "gitflip",
+  "version": "0.2.0-beta.1",
+  "description": "Manage multiple Git and GitHub identities, switch accounts per repository and see your active profile directly in your terminal.",
   "keywords": [
     "git",
     "github",
+    "git-config",
     "identity",
     "profiles",
     "multiple-accounts",
+    "account-switcher",
     "credentials",
     "prompt",
+    "terminal",
     "cli"
   ],
   "homepage": "https://github.com/yhonaMC/gitflip#readme",
@@ -20,6 +22,7 @@
     "url": "git+https://github.com/yhonaMC/gitflip.git"
   },
   "license": "MIT",
+  "author": "Yhonaiker Moncada",
   "type": "module",
   "bin": {
     "gitflip": "dist/cli.js"
@@ -27,7 +30,8 @@
   "files": [
     "dist",
     "README.md",
-    "README.es.md"
+    "README.es.md",
+    "LICENSE"
   ],
   "engines": {
     "node": ">=24"

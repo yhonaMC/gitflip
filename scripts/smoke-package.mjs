@@ -9,8 +9,10 @@ const root = mkdtempSync(join(tmpdir(), 'gitflip smoke ñ-'))
 // `npm run` provides the path of npm-cli.js, which avoids needing a shell for npm.cmd.
 const npmCli = process.env.npm_execpath
 assert.ok(npmCli, 'run this with: npm run test:package')
+// `npm publish --dry-run` hands its flag down, and then nothing would be packed or installed here.
+const npmEnv = { ...process.env, npm_config_dry_run: 'false' }
 const npm = (cwd, ...args) =>
-  execFileSync(process.execPath, [npmCli, ...args], { cwd, encoding: 'utf8' })
+  execFileSync(process.execPath, [npmCli, ...args], { cwd, env: npmEnv, encoding: 'utf8' })
 
 try {
   const [pack] = JSON.parse(npm(process.cwd(), 'pack', '--json', '--pack-destination', root))
@@ -44,7 +46,15 @@ try {
   git('config', 'user.email', 'alex@example.com')
 
   const installed = join(app, 'node_modules', pack.name)
-  const { bin } = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8'))
+  const { bin, scripts } = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8'))
+  for (const name of ['preinstall', 'install', 'postinstall', 'prepare']) {
+    assert.ok(!(name in scripts), `the package must not have a ${name} script`)
+  }
+  // With CRLF, Linux would look for a program called "node\r".
+  assert.ok(
+    readFileSync(join(installed, bin.gitflip), 'utf8').startsWith('#!/usr/bin/env node\n'),
+    'wrong shebang',
+  )
   const gitflip = (cwd, ...args) => {
     const result = spawnSync(process.execPath, [join(installed, bin.gitflip), ...args], {
       cwd,
@@ -62,6 +72,7 @@ try {
   assert.match(gitflip(home, '--help', '--lang', 'en'), /Exit codes/)
   assert.equal(JSON.parse(gitflip(repo, 'status', '--json')).author.email, 'alex@example.com')
   assert.match(gitflip(repo, 'status', '--lang', 'es'), /Próximo commit/)
+  assert.equal(JSON.parse(gitflip(repo, 'doctor', '--json')).version, 1)
   assert.match(gitflip(repo, 'prompt', '--plain', '--lang', 'en'), /^\[\? No profile\]$/)
   assert.equal(gitflip(home, 'prompt'), '')
   assert.match(gitflip(home, 'shell', 'init', '--shell', 'bash'), /__gitflip_hook/)

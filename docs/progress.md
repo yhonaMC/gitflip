@@ -1,15 +1,13 @@
 # Progreso
 
 Última actualización: 2026-12-23. Fases 0 a 4 implementadas y validadas a mano por el titular en Windows. Fase
-4.5 (estabilización) implementada, sin ejecutar todavía en CI. Estado para publicar en
+4.5 (estabilización) correcta en CI en los tres sistemas. Fase 5.1 (beta en npm) preparada, sin publicar. Estado para publicar en
 [release-readiness.md](release-readiness.md).
 
 ## Primeras tareas pendientes
 
-- Ejecutar CI con las fases 4 y 4.5. El fallo de Windows está corregido y probado en local con las versiones de CI
-  ([diagnóstico](authentication-strategy.md#dónde-responde-gcm-el-fallo-de-ci-en-windows)). El trabajo de macOS no
-  llegó a empezar nunca: GitHub no asignó equipo por falta de capacidad.
-- Nombre definitivo del paquete.
+- Publicar la beta. Antes, leer el [riesgo del nombre](decisions.md#nombre).
+- Usar GitFlip a mano en Linux o macOS.
 
 ## Checklist
 
@@ -73,7 +71,8 @@
 - [x] Medidas en [performance.md](performance.md) y `npm run bench`
 - [ ] Camino frío por debajo de 100 ms
 - [x] Prueba manual del titular en Windows, PowerShell 5.1 y Warp con Shell (PS1)
-- [ ] Zsh, Fish y Bash en Linux y macOS; Windows Terminal y WSL a mano
+- [x] Zsh, Fish y Bash en Linux y macOS, en CI
+- [ ] Windows Terminal y WSL a mano
 
 ### Fase 4.5 · Estabilización
 
@@ -86,12 +85,14 @@
 - [x] Instalación y desinstalación repetidas, solo lectura, script perdido y GitFlip movido
 - [x] `gitflip prompt --help` y tuberías que se cierran antes de tiempo
 - [x] Metadatos del paquete, revisión de seguridad y [release-readiness.md](release-readiness.md)
-- [ ] Una ejecución de CI correcta en los tres sistemas
+- [x] Una ejecución de CI correcta en los tres sistemas
 
 ### Después
 
 - [x] Licencia MIT y repositorio público
-- [ ] Fase 5: nombre definitivo, documentos de comunidad y pruebas con personas
+- [x] Fase 5.1: paquete `gitflip` 0.2.0-beta.1, README, documentos de comunidad y notas de versión
+- [ ] Publicar la beta en npm. Lo hace el titular
+- [ ] Identidad visual y pruebas con personas
 
 ## Matriz de aceptación
 
@@ -118,9 +119,10 @@ Los números son los de la lista interna de casos del plan, que no se publica.
 | Correos de la cuenta y dueño de la credencial | Probado con dobles: necesita red                     |
 | Warp y PowerShell 5.1                         | Probado a mano por el titular                        |
 | Windows Terminal y conhost                    | Pendiente a mano. Solo se usó un pseudo-TTY (ConPTY) |
-| Linux, macOS, WSL                             | Pendiente                                            |
+| Linux (Ubuntu) y macOS                        | Probado en CI. Pendiente a mano                      |
+| WSL                                           | Pendiente                                            |
 | Lectores de pantalla                          | Pendiente                                            |
-| Permisos de archivos en POSIX                 | Prueba escrita, sin ejecutar: se omite en Windows    |
+| Permisos de archivos en POSIX                 | Probado en CI. Se omite en Windows                   |
 
 ## Notas para continuar
 
