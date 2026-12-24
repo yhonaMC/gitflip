@@ -20,16 +20,16 @@ Tiempos y método en [performance.md](performance.md).
 
 «Probado» significa que las pruebas ejecutan la shell real, cargan el archivo instalado y comprueban
 cambios de carpeta, de identidad, archivos vigilados que desaparecen, código de salida, desactivación y ausencia de
-GitFlip. Todo se ejecutó en Windows. En Linux y macOS aún no ha terminado ninguna ejecución con estas pruebas.
+GitFlip. Se ejecutan en Windows, y en CI también en Ubuntu y macOS. A mano solo se ha usado en Windows.
 
 | Entorno                                  | Estado                                      | Detalle                                                                                                   |
 | ---------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | Windows PowerShell 5.1                   | Implementado y probado                      | Windows 11                                                                                                |
-| PowerShell 7                             | Implementado y probado                      | 7.7.1 en Windows. En Linux y macOS, pendiente                                                             |
+| PowerShell 7                             | Implementado y probado                      | 7.7.1 en Windows. En Linux y macOS, en CI                                                                 |
 | Bash en Windows                          | Implementado y probado                      | Git Bash 5.3                                                                                              |
-| Bash en Linux y macOS                    | Implementado y pendiente de validación real | macOS trae Bash 3.2, cuya comparación de fechas puede tener menos precisión                               |
-| Zsh                                      | Experimental                                | Las mismas pruebas pasan con 5.9.2 de MSYS2 en Windows. Falta en Linux y macOS                            |
-| Fish                                     | Experimental                                | Igual, con 4.9.3 de MSYS2. Necesita la función `path`; si falta, no hace nada                             |
+| Bash en Linux y macOS                    | Implementado y probado en CI                | 5.3 en Ubuntu y 3.2 en macOS. Sin usar a mano                                                             |
+| Zsh                                      | Experimental                                | Las mismas pruebas pasan en CI en Ubuntu y macOS, y con 5.9.2 de MSYS2 en Windows. Sin usar a mano        |
+| Fish                                     | Experimental                                | Igual: 4.2.1 en Ubuntu, 4.9.3 en macOS y en MSYS2. Necesita la función `path`; si falta, no hace nada     |
 | Starship                                 | Compatible mediante configuración manual    | 1.28.1 con PowerShell 5.1 y 7. Con otras shells, sin probar                                               |
 | Oh My Posh                               | Compatible mediante configuración manual    | 33.4.4 con PowerShell 5.1 y 7. Con otras shells, sin probar                                               |
 | Windows Terminal, terminales de editores | Implementado y pendiente de validación real | No necesitan nada propio: depende de la shell. Falta mirarlo a mano                                       |

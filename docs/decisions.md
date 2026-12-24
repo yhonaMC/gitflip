@@ -14,11 +14,13 @@
 
 ## Nombre
 
-- `gitid` está ocupado en npm por otra herramienta de identidades SSH. Hay que elegir nombre antes de
-  publicar y revisar el conflicto de binario.
-- Desde la fase 2 el nombre visible y el comando son GitFlip y `gitflip`. El 2026-12-21 `gitflip` no
-  existía en npm. El paquete sigue siendo `gitflip-provisional` con `private: true` hasta comprobarlo de
-  nuevo antes de publicar.
+- `gitid` está ocupado en npm por otra herramienta de identidades SSH.
+- Desde la fase 2 el nombre visible y el comando son GitFlip y `gitflip`. Desde la fase 5.1 el paquete también se llama
+  `gitflip`: el 2026-12-23 `npm view gitflip` devolvía E404.
+- **Riesgo del nombre.** Existe `git-flip` (0.3.2, sin relación). npm rechaza un paquete nuevo cuyo nombre solo se
+  diferencia de otro en la puntuación ([regla](https://blog.npmjs.org/post/168978377570/new-package-moniker-rules.html)),
+  y `npm publish --dry-run` no lo comprueba. Si lo rechaza, la salida es un nombre con ámbito, como `@yhonamc/gitflip`,
+  que conserva el comando `gitflip`. No hay conflicto de comandos: el otro instala `git-flip` y `gf`.
 
 ## Lectura
 
